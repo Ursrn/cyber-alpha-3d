@@ -98,7 +98,7 @@ function mk(k){const r=new THREE.Group(),mt=V.chMat({acc:'#19e0ff'});r.matrixAut
  else for(const n in S[k])add(n,geo(k+n,S[k][n]));
  GR.forEach((q,i)=>{if(k=='k')for(const n of ['g','l'])m[n+i].position.set(q.x,-q.y,0)});
  if(k=='v'){m.r1.position.x=12;m.r2.position.x=34}
- V.scene.add(r);return{r,m,mt,u:mt.uniforms}}
+ V.plAdd(r);return{r,m,mt,u:mt.uniforms}}
 const M4=new THREE.Matrix4(),R4=new THREE.Matrix4();
 V.wpBegin=()=>{for(const k in used)used[k]=0;V.grip=null;for(const o of [segT,segC,plate,barb])if(o)o.count=0};
 V.wpEnd=()=>{for(const k in pool)for(let i=used[k]||0;i<pool[k].length;i++)pool[k][i].r.visible=false;for(const o of [segT,segC,plate,barb])if(o){o.instanceMatrix.needsUpdate=true;o.A.needsUpdate=true;o.visible=o.count>0}};
@@ -142,7 +142,7 @@ function lance(p){const o=put('l',{roll:T*.0+.4,tilt:0}),m=o.m,c01=v=>cl(v,0,1),
 
 // ---------- 触手（ABYSS）と鞭（VΛNQUISH）：節ごとに立体を並べる ----------
 const cy=new THREE.CylinderGeometry(1,1,1,7,1,true),segT=V.instMesh(V.colorGeo(cy,0),V.chMat({acc:'#9a50ff'}),1500,'iCol',3),segC=V.instMesh(V.colorGeo(new THREE.CylinderGeometry(1,1,1,5,1,true),1),V.chMat({}),520,'iCol',3);
-const plate=V.instMesh(V.colorGeo(new THREE.BoxGeometry(1,1,1),0),V.chMat({acc:'#ff6040'}),140,'iCol',3),barb=V.instMesh(V.colorGeo((()=>{const q=new THREE.CylinderGeometry(0,.5,1,4);q.translate(0,.5,0);return q})(),0),V.chMat({acc:'#ffffff'}),200,'iCol',3);V.scene.add(segT,segC,plate,barb);
+const plate=V.instMesh(V.colorGeo(new THREE.BoxGeometry(1,1,1),0),V.chMat({acc:'#ff6040'}),140,'iCol',3),barb=V.instMesh(V.colorGeo((()=>{const q=new THREE.CylinderGeometry(0,.5,1,4);q.translate(0,.5,0);return q})(),0),V.chMat({acc:'#ffffff'}),200,'iCol',3);V.plAdd(segT,segC,plate,barb);
 const UP=new THREE.Vector3(0,1,0),va=new THREE.Vector3(),vb=new THREE.Vector3(),vq=new THREE.Quaternion(),vs=new THREE.Vector3(),vm=new THREE.Vector3();
 function seg(I,ax,ay,az,bx,by,bz,w,d,r,G,B,ov){if(I.count>=I.instanceMatrix.count)return;va.set(ax,ay,az);vb.set(bx,by,bz);vm.addVectors(va,vb).multiplyScalar(.5);vb.sub(va);const l=vb.length()||.01;vq.setFromUnitVectors(UP,vb.multiplyScalar(1/l));M4.compose(vm,vq,vs.set(w,l*(ov||1.08),d));I.setMatrixAt(I.count,M4);I.A.setXYZ(I.count,r,G,B);I.count++}
 let zi=0;V.tent=function(s,M,ag,ap){if(!V.live||g.globalAlpha<.55)return false;const k0=Math.min(3,Math.max(2,3));if(segT.count+M*k0>1500)return false;

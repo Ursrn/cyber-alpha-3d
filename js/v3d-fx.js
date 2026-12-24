@@ -43,7 +43,10 @@ const stopAt=(G,t)=>{const S=G.stops;if(!S.length)return[0,0,0,0];t=cl(t,0,1);le
 // ---------- 画面上の点 → 空間の点 ----------
 let zj=0,tk=0,tx0=0,ty0=0; // zj=稲妻の前後の揺れ、tk=斬撃面の傾き
 const zF=yc=>D3*(1-CY/(CY+(yc-GY)));
-const O=[0,0,0];function P3(x,y,z){let q=z||0;if(tk){const dx=x-tx0,dy=ty0-y,f=Math.max(0,1-Math.hypot(dx,dy)/520);q+=tk*dy*f}if(y>GY){const f=zF(Math.min(y,H+60));O[0]=(x-W/2)*(D3-f)/D3;O[1]=.9;O[2]=f+q*.3}else{O[0]=x-W/2;O[1]=GY-y;O[2]=q}return O}
+const O=[0,0,0];let sof=null,stl=0,sty=0,stx=0; // フィールド：形ごとのずれと、振りの面を寝かせる角度
+const p3f=(x,y,z)=>{let q=z||0;const T=V.fxT;y=Math.min(y,GY-.5);if(stl&&!T){const dy=sty-y,k=Math.sin(stl),c=Math.cos(stl);q+=dy*k;y=sty-dy*c;y=Math.min(y,GY-1)}let X=x-W/2;if(T){const dx=x-T[2];X=T[3]-W/2+T[0]*dx-T[1]*q;q=T[4]+T[1]*dx+T[0]*q}else if(sof){X+=sof[0];q+=sof[1]}O[0]=X;O[1]=Math.max(.9,GY-y);O[2]=q;return O};
+V.fxShape=(b)=>{sof=null;stl=0;if(!FD||V.fxT)return;const w=b[1]-b[0],h=b[3]-b[2],xc=(b[0]+b[1])/2,yc=(b[2]+b[3])/2;if(w<300)sof=V.F.shapeOff(xc);if(!sof&&P){const d=Math.abs(xc-(P.x-cam));if(d<250&&w>26&&h>34){stl=1.08*Math.min(1,(250-d)/90);sty=Math.min(P.y-34,GY-34)}}};
+let FD=0;function P3(x,y,z){if(FD)return p3f(x,y,tk?(z||0)*.5:z);let q=z||0;if(tk){const dx=x-tx0,dy=ty0-y,f=Math.max(0,1-Math.hypot(dx,dy)/520);q+=tk*dy*f}if(y>GY){const f=zF(Math.min(y,H+60));O[0]=(x-W/2)*(D3-f)/D3;O[1]=.9;O[2]=f+q*.3}else{O[0]=x-W/2;O[1]=GY-y;O[2]=q}return O}
 V.fxTilt=(k,x,y)=>{tk=k;tx0=x||0;ty0=y||0};V.fxJit=a=>{zj=a};
 
 // ---------- 部品 ----------
@@ -95,18 +98,18 @@ function hook(x){const N={};for(const n of['save','restore','translate','rotate'
  const big=(p)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<p.length;i+=3){a=Math.min(a,p[i]);b=Math.max(b,p[i]);c=Math.min(c,p[i+1]);d=Math.max(d,p[i+1])}return[a,b,c,d]};
  function doFill(){const md=mode();if(!md)return false;const ga=x.globalAlpha,q=paint(x.fillStyle,ga,md==2),fp=(V.fpk||0)>.5;if(!q)return false;if(q.z)return true;if(!S.length)return true;const v0=nv,i0=ni;
   if(S.length>1){let big1=0;for(const s of S){const b=big(s.p);big1=Math.max(big1,(b[1]-b[0])*(b[3]-b[2]))}if(S.length<6&&big1>2500){const b=S.map(s=>big(s.p));for(let i=0;i<b.length;i++)for(let j=0;j<b.length;j++)if(i!=j&&b[i][0]>=b[j][0]&&b[i][1]<=b[j][1]&&b[i][2]>=b[j][2]&&b[i][3]<=b[j][3])return false}} // 穴あきの面
-  for(const s of S){let ok;const b=big(s.p);if(b[1]<-250||b[0]>W+250||b[3]<-300)continue;if((b[1]-b[0])>W*.85&&(b[3]-b[2])>H*.6){ok=false}
+  for(const s of S){let ok;const b=big(s.p);if(!FD&&(b[1]<-250||b[0]>W+250||b[3]<-300))continue;if(FD)V.fxShape(b);if((b[1]-b[0])>W*.85&&(b[3]-b[2])>H*.6){ok=false}
    else if(s.e){const e=s.e;if(q.G&&q.G.rad)ok=radGlow(q.G,ga);else{const c=q.f(e[0],e[1]);ok=ball(e[0],e[1],0,e[2],e[3],3,c,1);if(ok&&x.shadowBlur>1){const h=parse(x.shadowColor);if(h[0]+h[1]+h[2]>.15)ball(e[0],e[1],0,e[2]+x.shadowBlur*1.1,e[3]+x.shadowBlur*1.1,4,premul(h,ga*.5,1),1)}}}
    else if(fp)ok=false;else{const p=s.p,n=p.length;if(n>=12&&Math.hypot(p[0]-p[n-3],p[1]-p[n-2])<.01)p.length=n-3;ok=slab(p,q.f,md==2);p.push(p[0],p[1],p[2])}
    if(!ok){nv=v0;ni=i0;return false}}return true}
  function doStroke(){const md=mode();if(!md)return false;const ga=x.globalAlpha,q=paint(x.strokeStyle,ga,md==2);if(!q)return false;if(q.z)return true;if((V.fpk||0)>.5)return false;const r=Math.max(.45,x.lineWidth*S2()*.5),v0=nv,i0=ni;
-  for(const s of S){let p=s.p;if(p.length<6)continue;const b=big(p);if(b[1]<-300||b[0]>W+300)continue;if(dash){const k=S2(),D=dash.map(v=>Math.max(.5,v*k));let di=0,left=D[0],draw=1,seg=[p[0],p[1],p[2]];let off=(x.lineDashOffset||0)*k,sum=D.reduce((a,b)=>a+b,0)*(D.length%2?2:1);off=((off%sum)+sum)%sum;while(off>0){const u=Math.min(off,left);off-=u;left-=u;if(left<=1e-6){di=(di+1)%D.length;left=D[di];draw^=1}}let cnt=0;
+  for(const s of S){let p=s.p;if(p.length<6)continue;const b=big(p);if(!FD&&(b[1]<-300||b[0]>W+300))continue;if(FD)V.fxShape(b);if(dash){const k=S2(),D=dash.map(v=>Math.max(.5,v*k));let di=0,left=D[0],draw=1,seg=[p[0],p[1],p[2]];let off=(x.lineDashOffset||0)*k,sum=D.reduce((a,b)=>a+b,0)*(D.length%2?2:1);off=((off%sum)+sum)%sum;while(off>0){const u=Math.min(off,left);off-=u;left-=u;if(left<=1e-6){di=(di+1)%D.length;left=D[di];draw^=1}}let cnt=0;
      for(let i=3;i<p.length;i+=3){let ax=p[i-3],ay=p[i-2],az=p[i-1];const bx=p[i],by=p[i+1],bz=p[i+2];let l=Math.hypot(bx-ax,by-ay);while(l>left&&cnt++<260){const t=left/l;ax+=(bx-ax)*t;ay+=(by-ay)*t;az+=(bz-az)*t;l-=left;if(draw){seg.push(ax,ay,az);if(!ribbon(seg,r,1,q.f,1,0)){nv=v0;ni=i0;return false}}seg=[ax,ay,az];di=(di+1)%D.length;left=D[di];draw^=1}left-=l;seg.push(bx,by,bz)}if(draw&&seg.length>5)ribbon(seg,r,1,q.f,1,0);continue}
    halo(p,r,s.c,ga);if(!ribbon(p,r,1,q.f,1,s.c)){nv=v0;ni=i0;return false}}return true}
  x.fill=(a,b)=>{if(a instanceof RP){if(mode()&&!a.bad){const back=load(a),ok=doFill();back();if(ok)return}return b?N.fill(a,b):N.fill(a)}if(a!='evenodd'&&doFill())return;replay();a?N.fill(a):N.fill()};
  x.stroke=a=>{if(a instanceof RP){if(mode()&&!a.bad){const back=load(a),ok=doStroke();back();if(ok)return}return N.stroke(a)}if(doStroke())return;replay();N.stroke()};
  x.clip=(a,b)=>{clip=1;if(a instanceof RP)return b?N.clip(a,b):N.clip(a);replay();a?N.clip(a):N.clip()};
- x.fillRect=(a,b,w,h)=>{const md=mode();if(md&&w&&h){const ga=x.globalAlpha,st=x.fillStyle,q=paint(st,ga,md==2);if(q){if(q.z)return;const kx=Math.hypot(m[0],m[1]),ky=Math.hypot(m[2],m[3]),sw=Math.abs(w)*kx,sh=Math.abs(h)*ky;
+ x.fillRect=(a,b,w,h)=>{const md=mode();if(md&&w&&h){const ga=x.globalAlpha,st=x.fillStyle,q=paint(st,ga,md==2);if(q){if(q.z)return;if(FD){const c=[X(a,b),X(a+w,b),X(a,b+h),X(a+w,b+h)],d=[Y(a,b),Y(a+w,b),Y(a,b+h),Y(a+w,b+h)];V.fxShape([Math.min(...c),Math.max(...c),Math.min(...d),Math.max(...d)]);stl=0}const kx=Math.hypot(m[0],m[1]),ky=Math.hypot(m[2],m[3]),sw=Math.abs(w)*kx,sh=Math.abs(h)*ky;
    if(q.G&&q.G.rad){const R=q.G.rad[5];if(Math.max(R*kx,R*ky)<W*.75&&radGlow(q.G,ga))return}
    else if(!(sw>W*.8&&sh>H*.5)&&Math.min(sw,sh)<230){const along=sw>=sh,lo=Math.max(sw,sh),x0=a,x1=a+w,y0=b,y1=b+h,cx=(x0+x1)/2,cy=(y0+y1)/2,G=q.G;let across=G&&G.lin&&(Math.abs(G.lin[2]-G.lin[0])<Math.abs(G.lin[3]-G.lin[1]))==along; // 幅方向のグラデーション＝ビームの断面
      if(!((V.fpk||0)>.5&&lo<150)){const seg=across?2:G?6:lo>900?6:2,p=[];for(let i=0;i<=seg;i++){const t=i/seg;along?p.push(X(x0+w*t,cy),Y(x0+w*t,cy),0):p.push(X(cx,y0+h*t),Y(cx,y0+h*t),0)}
@@ -116,7 +119,7 @@ function hook(x){const N={};for(const n of['save','restore','translate','rotate'
   return N.fillRect(a,b,w,h)};
  x.strokeRect=(a,b,w,h)=>{const s0=S,c0=cur;S=[];cur=null;op.rect(a,b,w,h);const ok=doStroke();S=s0;cur=c0;if(!ok)N.strokeRect(a,b,w,h)}}
 hook(LY.fx.x);hook(LY.act.x);
-V.fxBegin=()=>{nv=ni=0;tk=0;zj=0;on=1};
+V.fxBegin=()=>{FD=V.F&&V.F.on&&V.view.fd>.5?1:0;sof=null;stl=0;V.fxT=null;nv=ni=0;tk=0;zj=0;on=1};
 V.fxEnd=()=>{on=0;V.fxMax[0]=Math.max(V.fxMax[0],nv);V.fxMax[1]=Math.max(V.fxMax[1],ni);geo.setDrawRange(0,ni);if(ib.updateRange){ib.updateRange.offset=0;ib.updateRange.count=Math.max(ST,nv*ST);ia.updateRange.offset=0;ia.updateRange.count=Math.max(3,ni)}ib.needsUpdate=true;ia.needsUpdate=true;mesh.visible=ni>0};
 V.fxStat=()=>[nv,ni];V.fxMax=[0,0];
 // 稲妻は前後にもジグザグさせる
@@ -131,6 +134,6 @@ const _gh=drawGH;drawGH=function(){if(!on)return _gh();g.save();g.globalComposit
 // ---------- 爆発：ゆらぐ火の玉 ----------
 const FB=[],fg=new THREE.IcosahedronGeometry(1,12);const NS='float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p,float s,float t){return ns(p*2.6+s+vec3(0.,-t*2.,0.))*.65+ns(p*6.+s*2.-t*3.)*.35;}';for(let i=0;i<7;i++){const mt=new THREE.ShaderMaterial({uniforms:{t:{value:0},s:{value:0},c:{value:new THREE.Color()}},vertexShader:`varying vec3 n,w,p0;uniform float t,s;`+NS+`void main(){float d=fb(position,s,t);vec4 q=modelMatrix*vec4(position*(.66+.62*d),1.);w=q.xyz;p0=position;n=normalize(position);gl_Position=projectionMatrix*viewMatrix*q;}`,
  fragmentShader:`precision highp float;varying vec3 n,w,p0;uniform float t,s;uniform vec3 c;`+NS+`void main(){vec3 v=normalize(cameraPosition-w);float d=fb(normalize(p0),s,t)*.72+ns(normalize(p0)*13.+s-t*4.)*.28,f=max(0.,dot(n,v));float e=(d-.5)*1.7+.5+.22*f-t*.85;if(e<.1)discard;vec3 o=mix(c*.16+vec3(.03),c*.8+vec3(.18,.02,0.),smoothstep(.12,.42,e));o=mix(o,vec3(1.,.58,.16),smoothstep(.42,.68,e));o=mix(o,vec3(1.,.93,.7),smoothstep(.72,1.05,e));float a=smoothstep(.1,.24,e)*smoothstep(1.,.7,t);gl_FragColor=vec4(o*a,a*.92);}`,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});const o=new THREE.Mesh(fg,mt);o.visible=false;o.renderOrder=44;o.frustumCulled=false;V.scene.add(o);FB.push({o,u:mt.uniforms,l:0,m:1})}
-V.fire=(x,y,z,r,c,l)=>{const q=FB.reduce((a,b)=>a.l<b.l?a:b);q.x=x;q.y=y;q.z=z;q.r=r;q.l=q.m=l||.55;q.u.c.value.set(c||'#ff5020');q.u.s.value=Math.random()*50};
-V.fireFrame=(M,dt)=>{for(const q of FB){q.l-=dt;const v=q.o.visible=q.l>0;if(!v)continue;const t=1-q.l/q.m;q.u.t.value=t;const s=q.r*(.35+.75*(1-Math.pow(1-t,3)))*M.a;q.o.scale.setScalar(s);q.o.position.set(M.a*(q.x-cam)+M.e-W/2,q.y+t*q.r*.25,q.z);q.o.rotation.y=t*1.5}};
+V.fire=(x,y,z,r,c,l)=>{const q=FB.reduce((a,b)=>a.l<b.l?a:b);q.x=x;q.y=y;q.z=z;q.r=r;q.S=null;q.l=q.m=l||.55;q.u.c.value.set(c||'#ff5020');q.u.s.value=Math.random()*50};
+V.fireFrame=(M,dt)=>{for(const q of FB){q.l-=dt;const v=q.o.visible=q.l>0;if(!v)continue;const t=1-q.l/q.m;q.u.t.value=t;const s=q.r*(.35+.75*(1-Math.pow(1-t,3)))*M.a;q.o.scale.setScalar(s);const w=V.at(q,q.x,q.z,M);q.o.position.set(w[0],q.y+t*q.r*.25,w[1]);q.o.rotation.y=t*1.5}};
 })();

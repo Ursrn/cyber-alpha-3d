@@ -44,7 +44,7 @@ let pl=null;const spec=(o,p)=>{const r={};for(const k in o)r[k]=geo(p+k,o[k]);re
 function mkPl(){const S=spec(PG,'p');return rig({torso:S.torso,head:S.head,t1:S.thigh,t2:S.thigh,s1:S.shin,s2:S.shin,f1:S.foot,f2:S.foot,a1:S.arm,a2:S.arm,b1:S.fore,b2:S.fore,h1:S.hand,h2:S.hand,c1:S.coat,c2:S.coat},'#19e0ff','#7ff4ff')}
 const MELEE='mxzkynwl';let crouch=0,tw=0;
 V.pl=function(){if(!V.live)return false;if(!pl)pl=mkPl();const x=P.x-cam,y=P.y,f=P.f,air=y<GY-1,m=pl.m,sp=Math.abs(P.vx)/290,wt=WP[P.w].t,mel=MELEE.includes(wt);
- place(pl,x,y,0);const want=f>0?0:Math.PI;pl.yaw+=(want-pl.yaw)*Math.min(1,dtG*18);pl.b.rotation.y=pl.yaw-Math.sin(pl.yaw+.0)*0-(f>0?.28:-.28)*(1-.4*sp);
+ place(pl,x,y,0);const fd=V.F&&V.F.on;if(pl.r.parent!=V.plG&&V.plG)V.plG.add(pl.r);const want=f>0?0:Math.PI;pl.yaw+=(want-pl.yaw)*(fd?1:Math.min(1,dtG*18));pl.b.rotation.y=pl.yaw-Math.sin(pl.yaw+.0)*0-(f>0?.28:-.28)*(1-.4*sp)*(fd?0:1);
  const ac=P.dk?'#d050ff':P.awk>0?'#ffd830':P.ult>0?'#ff3048':P.aur>0?'#c080ff':'#19e0ff';pl.mt.uniforms.uAcc.value.set(ac);pl.mt.uniforms.uEye.value.set(P.dk?'#ff40a0':P.awk>0?'#fff2b0':P.ult>0?'#ff8090':'#7ff4ff');pl.mt.uniforms.uFlash.value=P.inv>.95?.6:0;
  crouch+=(((P.hold>.3&&mel?1:0)+(P.at>0&&mel?.5:0))-crouch)*Math.min(1,dtG*14);const at=P.at>0?P.at:0;tw+=((at>0&&mel?.55*(at/.18>.5?1:-.4):0)-tw)*Math.min(1,dtG*22);
  const bob=air?0:Math.abs(Math.sin(P.ph))*1.8*sp+Math.sin(T*2.6)*.5*(1-sp),ln=.20*sp*(air?.4:1)+crouch*.16,hy=24+bob-crouch*4,hx0=-1;
@@ -82,7 +82,7 @@ V.en=function(e){if(!V.live||!(EN[e.k]||e.k=='drone'))return false;const x=e.x-c
   const sx=Math.sin(ln)*(D.sh-D.hip),sy=hy+D.sh-D.hip,zz=s*(D.z*2.1),two=e.k!='grunt';let hx=e.k=='tank'?16:e.k=='runner'?11+Math.sin(p)*7:10,hh=e.k=='tank'?D.sh-15:e.k=='runner'?23+Math.cos(p)*3:27;const L=e.k=='tank'?13:9,q=joint(sx,sy,hx,hh,L,L,-1),ex=q[0],ey=q[1];
   bone(m['a'+(i+1)],sx,sy,zz,ex,ey,zz*1.1);const hz=two?zz:s*3.2;bone(m['b'+(i+1)],ex,ey,zz*1.1,hx,hh,hz);if(two||i){const G=m[two?'g'+(i+1):'g1'];G.position.set(hx,hh,two?hz:3);if(e.k=='runner')G.rotation.z=Math.sin(p)*.5}}
  set(o,e,fl);return true};
-function set(o,e,fl){const u=o.mt.uniforms;u.uFlash.value=fl;u.uAcc.value.set(e.c||'#ff2a8a');u.uEye.value.set(e.ey||'#ff2222')}
+function set(o,e,fl){if(V.F&&V.F.on&&e.fx!=null){const s=o.r.scale.x,x=V.F.dx(e),z=V.F.dz(e);o.r.position.x=(V.fxX0||0)+x*s;o.r.position.z=z*s;const y=Math.atan2(z,-x);e._yf=e._yf==null?y:e._yf+Math.atan2(Math.sin(y-e._yf),Math.cos(y-e._yf))*Math.min(1,dtG*(e.boss?4:10));o.b.rotation.y=e._yf}const u=o.mt.uniforms;u.uFlash.value=fl;u.uAcc.value.set(e.c||'#ff2a8a');u.uEye.value.set(e.ey||'#ff2222')}
 
 // ---------- 標準ボス（walker / charger / ship） ----------
 const Q0='#100d1a',Q1='#1a1528',Q2='#28213c';

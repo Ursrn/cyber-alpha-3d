@@ -18,7 +18,7 @@ const bol=V.instMesh(V.colorGeo(new THREE.BoxGeometry(1,1,1),1),V.chMat({}),120,
 const inst=(I,x,y,z,sx,sy,sz,c,k)=>{if(I.count>=120)return;M4.makeScale(sx,sy,sz);M4.setPosition(x,y,z);I.setMatrixAt(I.count,M4);try{c3.set(/^#|^rgb\(/.test(c)?c:'#ffffff')}catch(e){c3.set('#fff')}I.A.setXYZ(I.count,c3.r*k,c3.g*k,c3.b*k);I.count++};
 const EMO='mxzkynwl';let on=0;
 V.fpFrame=function(M){const k=V.view.fp,pl=V.plM&&V.plM();const X=x=>M.a*(x-cam)+M.e-W/2,Y=y=>GY-(M.d*y+M.f);
- V.fxM.material.uniforms.uA.value=1-cl(k*1.6-.5,0,1);LY.act.ms[0].material.uniforms.uDp.value=6;
+ V.fxM.material.uniforms.uA.value=1-cl(Math.max(k,V.view.fd||0)*1.6-.5,0,1);LY.act.ms[0].material.uniforms.uDp.value=6;
  for(const c of CARDS)c.visible=false;bol.count=orb.count=0;const now=k>.5;
  for(const l of [LY.boss,LY.nx])l.ms.forEach((m,i)=>{m.fpOn=0;const u=m.material.uniforms;u.uM.value.identity();u.uMi.value.identity();u.uRg.value.set(-1e5,1e5)});
  if(pl)for(const n of ['torso','head','t1','t2','s1','s2','f1','f2','c1','c2'])pl.m[n].visible=!now;

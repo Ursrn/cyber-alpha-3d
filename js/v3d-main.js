@@ -17,11 +17,11 @@ function camera(){const dt=cl(dtG||.016,0,.05),v=V.view,play=state=='play'&&P,vw
  const fw=C.fw*C.flat;tx=mix(tx,px+C.f*130,fw);ty=mix(ty,Math.max(100,py+52),fw);v.tx=tx;v.ty=ty;v.dist=d*(1+.05*i);
  const s=Math.min(60,shake);v.ox=(Math.random()-.5)*s*.8;v.oy=(Math.random()-.5)*(s*.8+(SHY||0)*.8);v.roll=(Math.random()-.5)*s*.0011-C.vx*.006*C.flat;
  // 一人称：目の位置から向いている方向を見る。必殺技・居合のあいだは外からの視点に戻す
- const want=vw.fp&&play&&!(P.um||P.ucin>0||P.iai||ifr>0||P.js)?1:0;C.fp=cl((C.fp||0)+(want?1:-1)*dt*3.2,0,1);const e=C.fp*C.fp*(3-2*C.fp);v.fp=e;V.fpk=e;
+ const want=vw.fp&&play&&!(V.F&&V.F.on)&&!(P.um||P.ucin>0||P.iai||ifr>0||P.js)?1:0;C.fp=cl((C.fp||0)+(want?1:-1)*dt*3.2,0,1);const e=C.fp*C.fp*(3-2*C.fp);v.fp=e;V.fpk=e;
  if(e>0&&P){C.ff=C.ff==null?P.f:C.ff+(P.f-C.ff)*(1-Math.exp(-dt*11));const a=C.ff*Math.PI/2,sn=Math.sin(a),cs=Math.cos(a),bob=P.y>=GY-1?Math.sin(P.ph*2)*1.1*Math.min(1,Math.abs(P.vx)/290):0,ex=px-sn*13,ey=GY-P.y+54+bob;V.fpf=sn;
   const b=BOSS&&!BOSS.dead&&E.includes(BOSS)&&(BOSS.x-P.x)*P.f>0?BOSS:null,up=b?cl((GY-b.y+b.h*.5-ey)/Math.max(140,Math.abs(b.x-P.x)),-.1,.55):-.05;C.up=(C.up||0)+(up-(C.up||0))*(1-Math.exp(-dt*4));
   v.eye.set(ex,ey,2*cs);v.look.set(ex+sn*300,ey+C.up*300,-cs*300)}else{C.ff=P?P.f:1;V.fpf=C.ff}
- V.place()}
+ if(V.fdCam)V.fdCam(dt,play);V.place()}
 // 元コードの「画面上の位置」計算を3Dカメラに合わせる
 const pv=new THREE.Vector3(),zs0=zs;zs=function(x,y){if(!V.live)return zs0(x,y);pv.set(x-W/2,GY-y,0).project(V.cam);return[(pv.x*.5+.5)*W,(.5-pv.y*.5)*H]};
 
@@ -32,30 +32,30 @@ const pm=new THREE.ShaderMaterial({uniforms:{uK:{value:1},uMx:{value:64}},vertex
 const pts=new THREE.Points(pg,pm);pts.frustumCulled=false;pts.renderOrder=55;V.scene.add(pts);
 const cc=new Map(),kc=new THREE.Color();function rgb(s){let r=cc.get(s);if(!r){let a=null;const m=/^rgba?\(([^)]+)/.exec(s);if(m)a=m[1].split(',').slice(0,3).map(v=>+v/255);else{try{kc.set(s);a=[kc.r,kc.g,kc.b]}catch(e){a=[1,1,1]}}if(cc.size>400)cc.clear();cc.set(s,r=a)}return r}
 function particles(M){let n=0;const dt=dtG||.016;if(P&&PT)for(const p of PT){if(p.sm)continue;if(n>=NP)break;if(p.z3==null){p.z3=(Math.random()-.5)*14;p.w3=(Math.random()-.5)*Math.min(520,60+Math.hypot(p.vx||0,p.vy||0)*.9)}if(!PAUSE)p.z3+=p.w3*dt;const x=p.x-cam,a=cl(p.l/p.m,0,1),c=rgb(p.c),i=n*3,j=n*4;
-  pp[i]=M.a*x+M.e-W/2;pp[i+1]=Math.max(1,GY-(M.d*p.y+M.f));pp[i+2]=p.z3;pc[j]=c[0];pc[j+1]=c[1];pc[j+2]=c[2];pc[j+3]=Math.floor(a*100)+cl((p.s||3)*M.a/40,.02,.98);n++}
+  const q=V.at?V.at(p,p.x,p.z3,M):[M.a*x+M.e-W/2,p.z3];pp[i]=q[0];pp[i+1]=Math.max(1,GY-(M.d*p.y+M.f));pp[i+2]=q[1];pc[j]=c[0];pc[j+1]=c[1];pc[j+2]=c[2];pc[j+3]=Math.floor(a*100)+cl((p.s||3)*M.a/40,.02,.98);n++}
  pg.setDrawRange(0,n);pg.attributes.position.needsUpdate=true;pg.attributes.c.needsUpdate=true;pm.uniforms.uK.value=(V.pxK||1)*(1-.6*(V.view.fp||0));pm.uniforms.uMx.value=mix(64,16,V.view.fp||0)}
 
 // ---------- 破片：倒した敵が3Dで砕け散る ----------
 const chM=V.chMat({}),chunks=V.instMesh(V.colorGeo(new THREE.BoxGeometry(1,1,1),0),chM,260,'iCol',3),hot=V.instMesh(V.colorGeo(new THREE.BoxGeometry(1,1,1),1),chM,260,'iCol',3);V.scene.add(chunks,hot);const DB=[],m4=new THREE.Matrix4(),eu=new THREE.Euler(),q4=new THREE.Quaternion(),pA=new THREE.Vector3(),sA=new THREE.Vector3();
 const RG=[];(function(){for(let i=0;i<8;i++){const m=new THREE.MeshBasicMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),o=new THREE.Mesh(new THREE.RingGeometry(.93,1,64),m);o.rotation.x=-Math.PI/2;o.visible=false;o.renderOrder=8;V.scene.add(o);RG.push({o,l:0})}})();
-V.ring=function(x,y,col,r,z){const q=RG.reduce((a,b)=>a.l<b.l?a:b);q.x=x;q.y=Math.max(2,GY-y);q.r=r;q.l=q.m=.5;q.z=z||0;q.o.material.color.set(col)};
-V.boom=function(e,dir){const boss=e.boss,n=boss?90:e.k=='tank'?26:14,w=e.w,h=e.h,cy=GY-e.y+h/2;for(let i=0;i<n;i++){if(DB.length>=250)DB.shift();const s=(boss?9:3)+Math.random()*(boss?26:6);
-  DB.push({x:e.x+(Math.random()-.5)*w*.8,y:cy+(Math.random()-.5)*h*.8,z:-14+(Math.random()-.5)*w*.6,vx:(dir||0)*(90+Math.random()*260)+(Math.random()-.5)*320,vy:90+Math.random()*(boss?620:380),vz:(Math.random()-.4)*(boss?620:380),a:Math.random()*6,b:Math.random()*6,wa:(Math.random()-.5)*16,wb:(Math.random()-.5)*16,s:[s,s*(.4+Math.random()),s*(.4+Math.random())],l:boss?2.6:1.3,m:boss?2.6:1.3,h:Math.random()<.35,c:e.c||'#ff2a8a'})}
- V.ring(e.x,GY-4,e.c||'#ff2a8a',boss?420:120,-14);if(boss)for(let i=0;i<5;i++)V.fire(e.x+(Math.random()-.5)*w*.8,cy+(Math.random()-.5)*h*.7,-10+Math.random()*50,90+Math.random()*110,e.c,.7+i*.22);else V.fire(e.x,cy,-8,Math.max(w,h)*.85,e.c,.5);flash(e.x,cy,30,e.c||'#ff8040',boss?900:420,boss?2.2:1.2)};
+V.ring=function(x,y,col,r,z){const q=RG.reduce((a,b)=>a.l<b.l?a:b);q.x=x;q.y=Math.max(2,GY-y);q.r=r;q.S=null;q.l=q.m=.5;q.z=z||0;q.o.material.color.set(col)};
+V.boom=function(e,dir){const fd=V.F&&V.F.on&&e.fx!=null,ex0=e.x;if(fd)e={...e,x:P.x+V.F.dx(e),z:V.F.dz(e)};const ez=e.z||0,boss=e.boss,n=boss?90:e.k=='tank'?26:14,w=e.w,h=e.h,cy=GY-e.y+h/2;for(let i=0;i<n;i++){if(DB.length>=250)DB.shift();const s=(boss?9:3)+Math.random()*(boss?26:6);
+  DB.push({x:e.x+(Math.random()-.5)*w*.8,y:cy+(Math.random()-.5)*h*.8,z:ez-14+(Math.random()-.5)*w*.6,vx:(dir||0)*(90+Math.random()*260)+(Math.random()-.5)*320,vy:90+Math.random()*(boss?620:380),vz:(Math.random()-.4)*(boss?620:380),a:Math.random()*6,b:Math.random()*6,wa:(Math.random()-.5)*16,wb:(Math.random()-.5)*16,s:[s,s*(.4+Math.random()),s*(.4+Math.random())],l:boss?2.6:1.3,m:boss?2.6:1.3,h:Math.random()<.35,c:e.c||'#ff2a8a'})}
+ V.ring(e.x,GY-4,e.c||'#ff2a8a',boss?420:120,ez-14);if(boss)for(let i=0;i<5;i++)V.fire(e.x+(Math.random()-.5)*w*.8,cy+(Math.random()-.5)*h*.7,ez-10+Math.random()*50,90+Math.random()*110,e.c,.7+i*.22);else V.fire(e.x,cy,ez-8,Math.max(w,h)*.85,e.c,.5);flash(e.x,cy,ez+30,e.c||'#ff8040',boss?900:420,boss?2.2:1.2)};
 const _hit=hit;hit=function(e,d,dir){const was=e.dead;const r=_hit.apply(this,arguments);if(!was&&e.dead&&V.on&&!e.v3b){e.v3b=1;try{V.boom(e,dir)}catch(x){}}return r};
 const CH=new THREE.Color('#241c38'),cT=new THREE.Color();
 function debris(M){const dt=PAUSE||hst>0?0:dtG||.016;chunks.count=hot.count=0;for(let i=DB.length-1;i>=0;i--){const d=DB[i];d.l-=dt;if(d.l<=0){DB.splice(i,1);continue}d.vy-=1250*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.a+=d.wa*dt;d.b+=d.wb*dt;if(d.y<d.s[1]*.5){d.y=d.s[1]*.5;d.vy*=-.38;d.vx*=.62;d.vz*=.62;d.wa*=.5;d.wb*=.5}
-  const k=Math.min(1,d.l*2.5)*M.a,m=d.h?hot:chunks;q4.setFromEuler(eu.set(d.a,d.b,0));m4.compose(pA.set(M.a*(d.x-cam)+M.e-W/2,d.y*M.a,d.z),q4,sA.set(d.s[0]*k,d.s[1]*k,d.s[2]*k));const n=m.count++;m.setMatrixAt(n,m4);const c=d.h?cT.set(d.c):CH;m.A.setXYZ(n,c.r,c.g,c.b)}
+  const k=Math.min(1,d.l*2.5)*M.a,m=d.h?hot:chunks;q4.setFromEuler(eu.set(d.a,d.b,0));const w=V.at(d,d.x,d.z,M);m4.compose(pA.set(w[0],d.y*M.a,w[1]),q4,sA.set(d.s[0]*k,d.s[1]*k,d.s[2]*k));const n=m.count++;m.setMatrixAt(n,m4);const c=d.h?cT.set(d.c):CH;m.A.setXYZ(n,c.r,c.g,c.b)}
  for(const m of [chunks,hot]){m.instanceMatrix.needsUpdate=true;m.A.needsUpdate=true}
- for(const r of RG){r.l-=dt;r.o.visible=r.l>0;if(r.l>0){const u=1-r.l/r.m,s=r.r*(1-Math.pow(1-u,3))+4;r.o.scale.set(s,s,1);r.o.position.set(M.a*(r.x-cam)+M.e-W/2,r.y,r.z);r.o.material.opacity=(1-u)*.8}}}
+ for(const r of RG){r.l-=dt;r.o.visible=r.l>0;if(r.l>0){const u=1-r.l/r.m,s=r.r*(1-Math.pow(1-u,3))+4;r.o.scale.set(s,s,1);const w=V.at(r,r.x,r.z,M);r.o.position.set(w[0],r.y,w[1]);r.o.material.opacity=(1-u)*.8}}}
 
 // ---------- 動く光（床・建物・キャラを照らす） ----------
 const FLs={x:0,y:0,z:0,c:new THREE.Color(),r:1,k:0,l:0};function flash(x,y,z,c,r,k){FLs.x=x;FLs.y=y;FLs.z=z;FLs.c.set(c);FLs.r=r;FLs.k=k;FLs.l=1}V.flash=flash;
 const lc=new THREE.Color();function lights(M){const L=U.uL.value,Q=U.uLC.value,off=i=>{L[i].set(0,-9999,0,1);Q[i].set(0,0,0)},X=x=>M.a*(x-cam)+M.e-W/2;if(!P||state!='play'){for(let i=0;i<4;i++)off(i);if(V.heroOn()){const x=W*(scrN=='start'?.3:-.03);L[0].set(x-40,210,190,430);Q[0].set(.75,.8,1.1);L[1].set(x+130,60,-90,300);Q[1].set(.9,.2,.8)}return}
  const pc3=(V.plPos&&V.plPos.c)||'#19e0ff';lc.set(pc3);const at=P.at>0?1:0,ch=cl(P.hold||0,0,1);L[0].set(X(P.x)+P.f*(at?60:10),GY-P.y+34,34,170+at*170+ch*140);Q[0].set(lc.r,lc.g,lc.b).multiplyScalar(.5+at*.9+ch*.7);
  if(P.mf>0||P.bm||P.bq){lc.set(WP[P.w].t=='s'?'#ffb060':'#a0f0ff');L[1].set(X(P.x)+P.f*90,GY-P.y+32,30,P.bm||P.bq?800:360);Q[1].set(lc.r,lc.g,lc.b).multiplyScalar(1.5)}else off(1);
- const b=BOSS&&!BOSS.dead&&E.includes(BOSS)?BOSS:null;if(b){let c=b.c||'#ff3040';if(b.bk=='god'&&GODS[b.gi])c=GODS[b.gi].col;lc.set(c);L[2].set(X(b.x),GY-b.y+b.h*.5,90,Math.max(420,b.w*2.2));Q[2].set(lc.r,lc.g,lc.b).multiplyScalar(.55+(b.fl>0?.5:0)+.1*Math.sin(T*5))}
- else if(EB.length){const q=EB[EB.length-1];lc.set(q.c&&/^#/.test(q.c)?q.c:'#ff4060');L[2].set(X(q.x),GY-q.y,20,220);Q[2].set(lc.r,lc.g,lc.b).multiplyScalar(.7)}else off(2);
+ const b=BOSS&&!BOSS.dead&&E.includes(BOSS)?BOSS:null;if(b){let c=b.c||'#ff3040';if(b.bk=='god'&&GODS[b.gi])c=GODS[b.gi].col;lc.set(c);const w=V.eAt(b,M,0);L[2].set(w[0],GY-b.y+b.h*.5,w[1]+90,Math.max(420,b.w*2.2));Q[2].set(lc.r,lc.g,lc.b).multiplyScalar(.55+(b.fl>0?.5:0)+.1*Math.sin(T*5))}
+ else if(EB.length){const q=EB[EB.length-1];lc.set(q.c&&/^#/.test(q.c)?q.c:'#ff4060');const w=V.eAt(q,M,20);L[2].set(w[0],GY-q.y,w[1],220);Q[2].set(lc.r,lc.g,lc.b).multiplyScalar(.7)}else off(2);
  if(FLs.l>0){FLs.l-=(dtG||.016)*3.2;const k=Math.max(0,FLs.l);L[3].set(X(FLs.x),FLs.y,FLs.z,FLs.r);Q[3].set(FLs.c.r,FLs.c.g,FLs.c.b).multiplyScalar(FLs.k*k*k)}
  else if(shake>14&&fa+fb>.1){L[3].set(X(P.x)+P.f*140,120,60,900);Q[3].set(.9,.8,1).multiplyScalar(Math.min(1.4,shake*.04))}else off(3)}
 
@@ -69,7 +69,7 @@ function weather(){const th=V.th;if(!th||V.the.visible){rain.visible=false;retur
 
 // ---------- 影 ----------
 const shG=new THREE.CircleGeometry(1,28),shM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'precision mediump float;varying vec2 v;void main(){gl_FragColor=vec4(0.,0.,0.,.62*smoothstep(1.,.25,length(v)));}'}),shI=new THREE.InstancedMesh(shG,shM,40);shI.frustumCulled=false;shI.renderOrder=-40;V.scene.add(shI);
-function shadows(M){let n=0;const add=(x,y,w,z)=>{if(n>=40)return;const hgt=Math.max(0,GY-y),k=1/(1+hgt*.006);m4.makeRotationX(-Math.PI/2);const s=w*M.a*(.8+.2*k);m4.scale(sA.set(s,s*.55,1));m4.setPosition(M.a*(x-cam)+M.e-W/2,1.2,z);shI.setMatrixAt(n++,m4)};if(P&&state=='play'){add(P.x,P.y,21,0);for(const e of E)if(!e.dead)add(e.x,e.y,e.w*(e.boss?.62:.75),e.boss?-40:-22)}shI.count=n;shI.instanceMatrix.needsUpdate=true}
+function shadows(M){let n=0;const add=(x,y,w,z)=>{if(n>=40)return;const hgt=Math.max(0,GY-y),k=1/(1+hgt*.006);m4.makeRotationX(-Math.PI/2);const s=w*M.a*(.8+.2*k);m4.scale(sA.set(s,s*.55,1));m4.setPosition(M.a*(x-cam)+M.e-W/2,1.2,z);shI.setMatrixAt(n++,m4)};if(P&&state=='play'){add(P.x,P.y,21,0);for(const e of E)if(!e.dead){const f=V.F&&V.F.on&&e.fx!=null;add(f?P.x+V.F.dx(e):e.x,e.y,e.w*(e.boss?.62:.75),f?V.F.dz(e)*M.a:e.boss?-40:-22)}}shI.count=n;shI.instanceMatrix.needsUpdate=true}
 
 // ---------- ホーム画面：主人公が武器を持って立つ（武器は数秒ごとに持ちかえる） ----------
 const HERO=[['m',0,-.95,{c:'#2a7bff',ch:1,two:1}],['s',0,-.12,{}],['r',0,-.1,{}],['q',0,-.08,{rpm:.35,heat:0,od:0,spin:0}],['v',0,-.1,{}],['x',0,-1.15,{c1:'#b060ff'}],['z',0,-.5,{}],['k',0,-1.9,{look:{edge:.8,gears:4,spin:3,open:0,white:0}}],['l',0,-.62,{dep:0,gl:.4}]];
@@ -85,23 +85,23 @@ let errs=0;const tr=(f,n)=>{try{return f()}catch(e){if(errs++<8)console.error('v
 V.draw=function(){V.live=1;V.hidePl();V.enBegin();V.wpBegin();camera();
  const key=V.bgKey();if(key[0]=='#'){LY.back.begin();V.to(LY.back);glow('#000',0);tr(bg,'bg');reset()}
  V.bgFrame(key,V.view.yaw,V.view.pit);
- LY.fx.begin();V.fxBegin();V.to(LY.fx);glow('#000',0);tr(tcamApply,'cam');const M=g.getTransform();
+ LY.fx.begin();V.fxBegin();V.to(LY.fx);glow('#000',0);tr(tcamApply,'cam');const M=g.getTransform();V.fxX0=P?M.a*(P.x-cam)+M.e-W/2:0;
  if(V.heroOn())tr(hero,'hero');else if(P){
-  for(const e of E){const rel=e.boss?!(e.bk=='walker'||e.bk=='charger'||e.bk=='ship'):TY[e.k]&&TY[e.k].nx;same(rel?(e.boss?LY.boss:LY.nx):LY.fx,M);if(rel&&e.boss)LY.boss.dp.value=cl(e.w*.34,30,84)*M.a;V.fxLive(0);tr(()=>dE(e),'dE')}
+  const fd=V.F&&V.F.on&&V.view.fd>.5;let sl=0;for(const e of E){const rel=e.boss?!(e.bk=='walker'||e.bk=='charger'||e.bk=='ship'):TY[e.k]&&TY[e.k].nx;same(rel?(e.boss?LY.boss:LY.nx):LY.fx,M);if(rel&&e.boss)LY.boss.dp.value=cl(e.w*.34,30,84)*M.a;V.fxLive(0);if(fd){V.fdDraw(e,rel,sl,()=>tr(()=>dE(e),'dE'));if(rel&&!e.boss)sl++}else tr(()=>dE(e),'dE')}
   V.padX=0;V.to(LY.fx);V.fxLive(1); // 敵の体力バーなどは絵のまま
   for(const b of B){g.strokeStyle=b.c;g.lineWidth=b.w;glow(b.c,10);g.globalAlpha=.9;g.beginPath();g.moveTo(b.x-cam-b.vx*.035,b.y-b.vy*.035);g.lineTo(b.x-cam,b.y);g.stroke();g.globalAlpha=1}glow('#000',0);
   aura();gcharge();
   if(P.inv<=0||Math.floor(T*22)%2){same(LY.act,M);tr(dPR,'dPR');tr(V.arms,'arms');V.to(LY.fx)}
   armDraw();drawSL();drawGH();drawFR();drawBM();drawIT();drawEB();drawUX();glow('#000',0);
   for(const p of PT)if(p.sm){g.globalAlpha=Math.max(0,p.l/p.m)*.35;g.fillStyle=p.c;g.beginPath();g.arc(p.x-cam,p.y,p.s,0,6.3);g.fill()}g.globalAlpha=1;
-  V.fxLive(0);drawDN()}
+  V.fxLive(0);if(!(V.F&&V.F.on))drawDN()}
  V.fxEnd();
- V.enEnd();V.wpEnd();tr(()=>V.fpFrame(M),'fp');tr(V.fpThe,'fpThe');particles(M);debris(M);V.fireFrame(M,PAUSE||hst>0?0:dtG||.016);lights(M);shadows(M);weather();V.pxK=(V.R_h||H)/2/Math.tan(35*Math.PI/360);tr(()=>V.render(),'render');
+ V.enEnd();V.wpEnd();V.fdBody&&V.fdBody(M);tr(()=>V.fpFrame(M),'fp');tr(V.fpThe,'fpThe');particles(M);debris(M);V.fireFrame(M,PAUSE||hst>0?0:dtG||.016);lights(M);shadows(M);weather();V.pxK=(V.R_h||H)/2/Math.tan(35*Math.PI/360);tr(()=>V.render(),'render');
  // ここからUI（透明なキャンバス。3Dの上に重なる）
  V.to(null);reset();g.clearRect(0,0,W,H);
  if(fa>.01){g.fillStyle='rgba(255,200,120,'+Math.min(.5,fa*.8)+')';g.fillRect(0,0,W,H)}
  if(fb>.01){g.fillStyle='rgba(120,180,255,'+Math.min(.6,fb*.8)+')';g.fillRect(0,0,W,H)}
- tr(()=>V.fpHud(M),'fpHud');iaiOverlay();V.ui();V.live=0};
+ tr(()=>V.fpHud(M),'fpHud');if(V.fdHud)tr(()=>V.fdHud(M),'fdHud');iaiOverlay();V.ui();V.live=0};
 V.on=1;
 
 // ---------- カメラ切り替えボタン（Cキーでも） ----------
