@@ -41,7 +41,7 @@ const RG=[];(function(){for(let i=0;i<8;i++){const m=new THREE.MeshBasicMaterial
 V.ring=function(x,y,col,r,z){const q=RG.reduce((a,b)=>a.l<b.l?a:b);q.x=x;q.y=Math.max(2,GY-y);q.r=r;q.l=q.m=.5;q.z=z||0;q.o.material.color.set(col)};
 V.boom=function(e,dir){const boss=e.boss,n=boss?90:e.k=='tank'?26:14,w=e.w,h=e.h,cy=GY-e.y+h/2;for(let i=0;i<n;i++){if(DB.length>=250)DB.shift();const s=(boss?9:3)+Math.random()*(boss?26:6);
   DB.push({x:e.x+(Math.random()-.5)*w*.8,y:cy+(Math.random()-.5)*h*.8,z:-14+(Math.random()-.5)*w*.6,vx:(dir||0)*(90+Math.random()*260)+(Math.random()-.5)*320,vy:90+Math.random()*(boss?620:380),vz:(Math.random()-.4)*(boss?620:380),a:Math.random()*6,b:Math.random()*6,wa:(Math.random()-.5)*16,wb:(Math.random()-.5)*16,s:[s,s*(.4+Math.random()),s*(.4+Math.random())],l:boss?2.6:1.3,m:boss?2.6:1.3,h:Math.random()<.35,c:e.c||'#ff2a8a'})}
- V.ring(e.x,GY-4,e.c||'#ff2a8a',boss?420:120,-14);flash(e.x,cy,30,e.c||'#ff8040',boss?900:420,boss?2.2:1.2)};
+ V.ring(e.x,GY-4,e.c||'#ff2a8a',boss?420:120,-14);if(boss)for(let i=0;i<5;i++)V.fire(e.x+(Math.random()-.5)*w*.8,cy+(Math.random()-.5)*h*.7,-10+Math.random()*50,90+Math.random()*110,e.c,.7+i*.22);else V.fire(e.x,cy,-8,Math.max(w,h)*.85,e.c,.5);flash(e.x,cy,30,e.c||'#ff8040',boss?900:420,boss?2.2:1.2)};
 const _hit=hit;hit=function(e,d,dir){const was=e.dead;const r=_hit.apply(this,arguments);if(!was&&e.dead&&V.on&&!e.v3b){e.v3b=1;try{V.boom(e,dir)}catch(x){}}return r};
 const CH=new THREE.Color('#241c38'),cT=new THREE.Color();
 function debris(M){const dt=PAUSE||hst>0?0:dtG||.016;chunks.count=hot.count=0;for(let i=DB.length-1;i>=0;i--){const d=DB[i];d.l-=dt;if(d.l<=0){DB.splice(i,1);continue}d.vy-=1250*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.a+=d.wa*dt;d.b+=d.wb*dt;if(d.y<d.s[1]*.5){d.y=d.s[1]*.5;d.vy*=-.38;d.vx*=.62;d.vz*=.62;d.wa*=.5;d.wb*=.5}
@@ -85,17 +85,18 @@ let errs=0;const tr=(f,n)=>{try{return f()}catch(e){if(errs++<8)console.error('v
 V.draw=function(){V.live=1;V.hidePl();V.enBegin();V.wpBegin();camera();
  const key=V.bgKey();if(key[0]=='#'){LY.back.begin();V.to(LY.back);glow('#000',0);tr(bg,'bg');reset()}
  V.bgFrame(key,V.view.yaw,V.view.pit);
- LY.fx.begin();V.to(LY.fx);glow('#000',0);tr(tcamApply,'cam');const M=g.getTransform();
+ LY.fx.begin();V.fxBegin();V.to(LY.fx);glow('#000',0);tr(tcamApply,'cam');const M=g.getTransform();
  if(V.heroOn())tr(hero,'hero');else if(P){
-  for(const e of E){const rel=e.boss?!(e.bk=='walker'||e.bk=='charger'||e.bk=='ship'):TY[e.k]&&TY[e.k].nx;same(rel?(e.boss?LY.boss:LY.nx):LY.fx,M);if(rel&&e.boss)LY.boss.dp.value=cl(e.w*.34,30,84)*M.a;tr(()=>dE(e),'dE')}
-  V.padX=0;V.to(LY.fx);
+  for(const e of E){const rel=e.boss?!(e.bk=='walker'||e.bk=='charger'||e.bk=='ship'):TY[e.k]&&TY[e.k].nx;same(rel?(e.boss?LY.boss:LY.nx):LY.fx,M);if(rel&&e.boss)LY.boss.dp.value=cl(e.w*.34,30,84)*M.a;V.fxLive(0);tr(()=>dE(e),'dE')}
+  V.padX=0;V.to(LY.fx);V.fxLive(1); // 敵の体力バーなどは絵のまま
   for(const b of B){g.strokeStyle=b.c;g.lineWidth=b.w;glow(b.c,10);g.globalAlpha=.9;g.beginPath();g.moveTo(b.x-cam-b.vx*.035,b.y-b.vy*.035);g.lineTo(b.x-cam,b.y);g.stroke();g.globalAlpha=1}glow('#000',0);
   aura();gcharge();
   if(P.inv<=0||Math.floor(T*22)%2){same(LY.act,M);tr(dPR,'dPR');tr(V.arms,'arms');V.to(LY.fx)}
   armDraw();drawSL();drawGH();drawFR();drawBM();drawIT();drawEB();drawUX();glow('#000',0);
   for(const p of PT)if(p.sm){g.globalAlpha=Math.max(0,p.l/p.m)*.35;g.fillStyle=p.c;g.beginPath();g.arc(p.x-cam,p.y,p.s,0,6.3);g.fill()}g.globalAlpha=1;
-  drawDN()}
- V.enEnd();V.wpEnd();tr(()=>V.fpFrame(M),'fp');tr(V.fpThe,'fpThe');particles(M);debris(M);lights(M);shadows(M);weather();V.pxK=(V.R_h||H)/2/Math.tan(35*Math.PI/360);tr(()=>V.render(),'render');
+  V.fxLive(0);drawDN()}
+ V.fxEnd();
+ V.enEnd();V.wpEnd();tr(()=>V.fpFrame(M),'fp');tr(V.fpThe,'fpThe');particles(M);debris(M);V.fireFrame(M,PAUSE||hst>0?0:dtG||.016);lights(M);shadows(M);weather();V.pxK=(V.R_h||H)/2/Math.tan(35*Math.PI/360);tr(()=>V.render(),'render');
  // ここからUI（透明なキャンバス。3Dの上に重なる）
  V.to(null);reset();g.clearRect(0,0,W,H);
  if(fa>.01){g.fillStyle='rgba(255,200,120,'+Math.min(.5,fa*.8)+')';g.fillRect(0,0,W,H)}

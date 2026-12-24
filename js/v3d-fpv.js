@@ -37,7 +37,8 @@ V.fpFrame=function(M){const k=V.view.fp,pl=V.plM&&V.plM();const X=x=>M.a*(x-cam)
  const t=WP[P.w].t;if(EMO.includes(t)){const px=X(P.x),py=Y(P.y)+36,w=300,h=230;v3.set(eye.x+dir*150,eye.y-8,0);const i0=ci;ci=Math.min(ci,CARDS.length-1);card(v3.x,v3.y,0,w,h,px+dir*105,py,.8,dir<0,-.35)}
  // 弾
  for(const b of B){const dd=Math.abs(b.x-P.x);if(dd<70)continue;const x=X(b.x),L=Math.min(60,dd-60,20+Math.abs(b.vx||0)*.035),d=Math.sign(b.vx)||1,q=cl(Math.abs(b.x-P.x)/260,0,1);inst(bol,x-d*L/2,Y(b.y),mix(dir*10,-6,q),L,Math.max(1,(b.w||3)*.4),Math.max(1,(b.w||3)*.4),b.c||'#fff',1.3)}
- for(const b of EB){if(b.x==null||b.y==null||b.dead)continue;const s=cl((b.r||b.w||12)*(b.r?1.6:.8),9,46),c=b.c||'#ff3a4c';inst(orb,X(b.x),Math.max(6,Y(b.y)),0,s,s,s,c,1);inst(orb,X(b.x),Math.max(6,Y(b.y)),0,s*.5,s*.5,s*1.05,'#ffffff',1)}
+ for(const b of EB){if(b.x==null||b.y==null||b.dead||/^(sh|bm|mn|gs|lw|ls|pw|ps)$/.test(b.t))continue; // 丸い弾・ビーム・光の柱は v3d-fx.js が立体で出す
+  const s=cl((b.r||b.w||12)*(b.r?1.6:.8),9,46),c=b.c||'#ff3a4c';inst(orb,X(b.x),Math.max(6,Y(b.y)),0,s,s,s,c,1);inst(orb,X(b.x),Math.max(6,Y(b.y)),0,s*.5,s*.5,s*1.05,'#ffffff',1)}
  for(const o of [bol,orb]){o.instanceMatrix.needsUpdate=true;o.A.needsUpdate=true}};
 V.fpX=k=>V.the.visible;
 // 専用背景のボス戦：背景の面をカメラの正面へ回す

@@ -19,6 +19,7 @@ python3 -m http.server 8000
 |---|---|
 | `index.html` | ゲーム本体（2D版から `tools/build.py` で作る。直接は直さない） |
 | `js/v3d-engine.js` | 街・床・反射・光・レイヤー |
+| `js/v3d-fx.js` | エフェクトの立体化（元コードの線・円・光・面の描画命令を、管・輪・球・柱・板に置きかえる）と爆発の火の玉 |
 | `js/v3d-actors.js` | 主人公・敵・標準ボスの3Dモデル |
 | `js/v3d-weapons.js` | 全13武器の3Dモデル |
 | `js/v3d-fpv.js` | 一人称視点 |

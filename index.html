@@ -117,7 +117,7 @@ html,body{width:100%;height:100%}body{display:block}
 // 詳細な対応表はプロジェクト資料 claude/code-map-v80.md を参照。
 //
 // [土台]  ステージ・入力・プレイヤー・基本武器（BLADE/SHOTGUN/RIFLE/GATLING/GRAVOID）・描画・BGM
-// [3D版] 描画は js/v3d-engine.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。
+// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。
 // [v5] layout / heavy bgm / burst / combo / aura
 // [v6] up slash / crescent burst / se
 // [v7] iai (draw-slash)
@@ -17267,6 +17267,7 @@ if(vv&&vm)vv.addEventListener('resize',()=>{if(!zoomed()||tm)return;vm.content=b
 </script>
 <script src="./lib/three.min.js"></script>
 <script src="./js/v3d-engine.js"></script>
+<script src="./js/v3d-fx.js"></script>
 <script src="./js/v3d-actors.js"></script>
 <script src="./js/v3d-weapons.js"></script>
 <script src="./js/v3d-fpv.js"></script>
