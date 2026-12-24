@@ -31,3 +31,6 @@ python3 -m http.server 8000
 ```
 python3 tools/build.py ../cyber-alpha/index.html
 ```
+
+## セーブ
+この端末のブラウザに `cyberalpha3d_…` という名前で保存する。2D版（`cyberalpha_…`）とは別で、`tools/build.py` が名前を置きかえる。2D版の進み具合を持ってきたいときは、ゲーム内の「セーブを書き出す」「セーブを読み込む」を使う。

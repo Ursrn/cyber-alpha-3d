@@ -45,6 +45,16 @@ s=s.replace(m.group(0),'<meta name="claude:search" content="サイバーパン�
 s=s.replace('<link rel="manifest" href="./manifest.webmanifest">\n','')
 rep("// [v5] layout / heavy bgm / burst / combo / aura\n","// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。\n// [v5] layout / heavy bgm / burst / combo / aura\n")
 s=s.replace('CYBER ACTION MISSION','CYBER ACTION MISSION 3D')
+# セーブは2D版と分ける（同じ ursrn.github.io で遊ぶと、名前が同じでは共通になるため）
+assert "'cyberalpha_save'" in s
+s=s.replace('cyberalpha_','cyberalpha3d_')
+k=s.index('<script>')
+s=s[:k]+'''<script>
+// [3D版] セーブの名前を 2D版（cyberalpha_…）と分けている。分ける前に3D版のアーティファクトで進めた分だけ、最初の1回に写す。
+// github.io では古い名前が2D版のセーブなので写さない。古い名前のデータは消しも書きかえもしない。
+try{if(!/(^|\\.)github\\.io$/.test(location.hostname)&&!localStorage.getItem('cyberalpha3d_moved')){for(const k of Object.keys(localStorage))if(k.startsWith('cyberalpha_')){const n='cyberalpha3d_'+k.slice(11);if(localStorage.getItem(n)==null)localStorage.setItem(n,localStorage.getItem(k))}localStorage.setItem('cyberalpha3d_moved','1')}}catch(e){}
+</script>
+'''+s[k:]
 k=s.rindex('</script>')+9
 s=s[:k]+'\n<script src="./lib/three.min.js"></script>\n<script src="./js/v3d-engine.js"></script>\n<script src="./js/v3d-fx.js"></script>\n<script src="./js/v3d-actors.js"></script>\n<script src="./js/v3d-weapons.js"></script>\n<script src="./js/v3d-fpv.js"></script>\n<script src="./js/v3d-main.js"></script>'+s[k:]
 open(ROOT/'index.html','w',encoding='utf-8').write(s)
