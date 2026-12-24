@@ -122,7 +122,7 @@ try{if(!/(^|\.)github\.io$/.test(location.hostname)&&!localStorage.getItem('cybe
 // 詳細な対応表はプロジェクト資料 claude/code-map-v80.md を参照。
 //
 // [土台]  ステージ・入力・プレイヤー・基本武器（BLADE/SHOTGUN/RIFLE/GATLING/GRAVOID）・描画・BGM
-// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js・v3d-bosses.js・v3d-field.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。
+// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js・v3d-bosses.js・v3d-parts.js・v3d-field.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。
 // [v5] layout / heavy bgm / burst / combo / aura
 // [v6] up slash / crescent burst / se
 // [v7] iai (draw-slash)
@@ -11538,7 +11538,7 @@ const CF=[[0,1,2,3,[0,0,-1]],[5,4,7,6,[0,0,1]],[4,0,3,7,[-1,0,0]],[1,5,6,2,[1,0,
 const LV=(()=>{const v=[-.45,-.75,-.5],m=Math.hypot(...v);return v.map(a=>a/m)})();
 function rot(v,ry,rx){let x=v[0],y=v[1],z=v[2],c=Math.cos(ry),s=Math.sin(ry);const x1=x*c+z*s,z1=-x*s+z*c;c=Math.cos(rx);s=Math.sin(rx);return[x1,y*c-z1*s,y*s+z1*c]}
 // o: {h:半辺, ry, rx, depth:ギャスケット深さ(0-4), solid:0..1(穴の塞がり), mode:0/1, fl:被弾白, al:不透明度, inner:内側の立方体}
-function drawModel(cx,cy,o){const h=o.h;if(h<.5)return null;const pts=CV.map(v=>{const r=rot(v,o.ry,o.rx);return[cx+r[0]*h,cy+r[1]*h,r[2]]});
+function drawModel(cx,cy,o){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.cube(cx,cy,o))return null;const h=o.h;if(h<.5)return null;const pts=CV.map(v=>{const r=rot(v,o.ry,o.rx);return[cx+r[0]*h,cy+r[1]*h,r[2]]});
  const fs=CF.map(f=>{const n=rot(f[4],o.ry,o.rx);return{f,n,vis:n[2]<0}});
  const md=o.mode,dep=o.depth,al=o.al==null?1:o.al;g.save();g.globalAlpha=al;g.lineJoin='miter';
  const face=(F,back)=>{const a=pts[F.f[0]],b=pts[F.f[1]],d=pts[F.f[3]],c=pts[F.f[2]];const li=Math.max(0,F.n[0]*LV[0]+F.n[1]*LV[1]+F.n[2]*LV[2]);
@@ -12293,7 +12293,7 @@ function mkSlab(kind,w,h,cols,rows,seed,stone){const R=2,cw=w*R,ch=h*R;const mk=
  return{base,lit,sil,pos,w,h,R}}
 function slabTex(k){if(SLAB[k])return SLAB[k];const T=k=='H'?mkSlab('H',96,168,3,4,11):k=='D'?mkSlab('D',84,176,3,5,23):k=='G'?mkSlab('G',92,160,3,4,37):mkSlab('U',150,262,3,6,53,['#c9ced8','#8e939e','#5c606a']);return SLAB[k]=T}
 // o: {rot,sc,gl:[glyph発光0..1],base:基本の発光,sk:白銀化0..1,al,fl,col}
-function drawSlab(T,x,y,o){const sc=o.sc||1,w=T.w*sc,h=T.h*sc,R=T.R;g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);g.globalAlpha=o.al==null?1:o.al;
+function drawSlab(T,x,y,o){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.slab(T,x,y,o))return;const sc=o.sc||1,w=T.w*sc,h=T.h*sc,R=T.R;g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);g.globalAlpha=o.al==null?1:o.al;
  const col=o.rgb||'255,255,255',amb=(o.amb||0);if(amb>.01){g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(0,0,4,0,0,Math.max(w,h)*.85);rg.addColorStop(0,`rgba(${col},${.22*amb})`);rg.addColorStop(1,`rgba(${col},0)`);g.fillStyle=rg;g.fillRect(-w*1.2,-h*.95,w*2.4,h*1.9);g.globalCompositeOperation='source-over'}
  g.drawImage(T.base,-w/2,-h/2,w,h);
  g.globalCompositeOperation='lighter';const sk=o.sk||0,b0=o.base==null?.16:o.base;
@@ -13129,7 +13129,7 @@ const TRI_C=TRI_P.map(pl=>{let x=0,y=0;for(const q of pl){x+=q[0];y+=q[1]}return
 const SHADE=[['#3a3e48','#14161b'],['#8a909c','#3b3f48'],['#cdd2dc','#6e7480']];
 function pathPoly(pl,ox,oy,s,rot){const c=Math.cos(rot||0),si=Math.sin(rot||0);g.beginPath();pl.forEach((q,k)=>{const x=ox+(q[0]*c-q[1]*si)*s,y=oy+(q[0]*si+q[1]*c)*s;k?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}
 // 1つの部分を描く。o: {glow:0..1, col:発光色, fl:被弾の白, al, crack:0..1}
-function drawPart(i,ox,oy,s,rot,o){o=o||{};const pl=TRI_P[i],sh=SHADE[i];g.save();if(o.al!=null)g.globalAlpha=o.al;
+function drawPart(i,ox,oy,s,rot,o){o=o||{};if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.part(TRI_P[i],i,ox,oy,s,rot,o))return;const pl=TRI_P[i],sh=SHADE[i];g.save();if(o.al!=null)g.globalAlpha=o.al;
  pathPoly(pl,ox,oy,s,rot);const lg=g.createLinearGradient(ox-s*.4,oy-s*.4,ox+s*.4,oy+s*.4);lg.addColorStop(0,o.fl?'#ffffff':sh[0]);lg.addColorStop(1,sh[1]);g.fillStyle=lg;g.fill();
  // 金属の筋
  g.save();g.clip();g.globalAlpha*=.18;g.strokeStyle='#ffffff';g.lineWidth=1;g.beginPath();for(let k=-6;k<=6;k++){g.moveTo(ox+k*s*.08-s,oy-s);g.lineTo(ox+k*s*.08+s,oy+s)}g.stroke();g.restore();
@@ -13764,12 +13764,12 @@ function downTick(e,dt){const c=e.pn,d=c.down;d.t+=dt;const t=d.t,D=CFG.DOWN_T;
 // 9. 本体の描画
 // =====================================================================
 // 第1形態：複合構造体（中央の三角形・左のペンローズの階段・右の不可能な立方体）。黒い金属と鈍い銀、継ぎ目から空間の歪みの光
-function drawImpCube(x,y,s,rot,al){g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(rot);const o=s*.42,th=s*.13;
+function drawImpCube(x,y,s,rot,al){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.imp(x,y,s,rot,al))return;g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(rot);const o=s*.42,th=s*.13;
  const F=[[-s/2,-s/2],[s/2,-s/2],[s/2,s/2],[-s/2,s/2]],Bk=F.map(p=>[p[0]+o,p[1]-o]);const bar=(a,b2,col)=>{const dx=b2[0]-a[0],dy=b2[1]-a[1],L=Math.hypot(dx,dy),nx=-dy/L*th/2,ny=dx/L*th/2;g.beginPath();g.moveTo(a[0]+nx,a[1]+ny);g.lineTo(b2[0]+nx,b2[1]+ny);g.lineTo(b2[0]-nx,b2[1]-ny);g.lineTo(a[0]-nx,a[1]-ny);g.closePath();g.fillStyle=col;g.fill();g.strokeStyle='rgba(232,236,244,.8)';g.lineWidth=1;g.stroke()};
  for(let i=0;i<4;i++)bar(Bk[i],Bk[(i+1)%4],'#1a1c22');for(let i=0;i<4;i++)bar(F[i],Bk[i],'#3b3f48');for(let i=0;i<4;i++)bar(F[i],F[(i+1)%4],'#6e7480');
  // 矛盾：奥の縦棒の一本が手前の横棒の上を通る
  bar(Bk[1],Bk[2],'#1a1c22');g.restore()}
-function drawStairs(x,y,s,t,al){g.save();g.globalAlpha=al;g.translate(x,y);const n=12,R=s*.42;const pts=[];for(let i=0;i<n;i++){const side=Math.floor(i/3),f=(i%3)/3;const c=[[-1,-1],[1,-1],[1,1],[-1,1]],a=c[side],b2=c[(side+1)%4];pts.push([lerp(a[0],b2[0],f)*R,lerp(a[1],b2[1],f)*R*.55-i*3.2])}
+function drawStairs(x,y,s,t,al){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.stairs(x,y,s,t,al))return;g.save();g.globalAlpha=al;g.translate(x,y);const n=12,R=s*.42;const pts=[];for(let i=0;i<n;i++){const side=Math.floor(i/3),f=(i%3)/3;const c=[[-1,-1],[1,-1],[1,1],[-1,1]],a=c[side],b2=c[(side+1)%4];pts.push([lerp(a[0],b2[0],f)*R,lerp(a[1],b2[1],f)*R*.55-i*3.2])}
  const off=Math.floor(t*4)%n;for(let k=0;k<n;k++){const i=(k+off)%n,p=pts[i],w=s*.2,h=s*.1;g.fillStyle=k==n-1?'#8a909c':'#4a4f5a';g.beginPath();g.moveTo(p[0]-w/2,p[1]);g.lineTo(p[0],p[1]-h/2);g.lineTo(p[0]+w/2,p[1]);g.lineTo(p[0],p[1]+h/2);g.closePath();g.fill();g.fillStyle='#15171c';g.fillRect(p[0]-w/2,p[1],w,h*.9);g.strokeStyle='rgba(232,236,244,.7)';g.lineWidth=1;g.stroke()}g.restore()}
 function drawComposite(e,split,al){const c=e.pn,b=bodyC(e),x=b.x-cam,y=b.y,fl=e.fl>0,pl=c.pulse,j=c.tr&&c.tr.k=='tri'&&c.tr.t>0&&c.tr.t<1.2?c.tr.t*6:0;
  const jx=()=>j?(Math.random()-.5)*j:0;
@@ -13786,7 +13786,7 @@ function drawFrame(e,form,al){const c=e.pn,b=bodyC(e),x=b.x-cam,y=b.y,pl=c.pulse
  g.save();g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x,GY+2,120,8,0,0,TAU);g.fill();g.restore();
  g.save();g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(x,y,10,x,y,220);rg.addColorStop(0,`rgba(200,119,47,${.1+.2*pl})`);rg.addColorStop(.6,`rgba(110,123,60,${.06+.1*pl})`);rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(x-240,y-240,480,480);g.restore();
  const N=9,R=108*form,s=26;const ks=['tri','hex','liz','fish','bird','cube'];
- for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*TAU+c.t*.25,px=x+Math.cos(a)*R,py=y+Math.sin(a)*R*.86,hw=s*S3/2;
+ if(!(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.frame(x,y,R,s,al,form,c.t,pl,fl)))for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*TAU+c.t*.25,px=x+Math.cos(a)*R,py=y+Math.sin(a)*R*.86,hw=s*S3/2;
   g.save();g.globalAlpha=al*form;g.translate(px,py);const faces=[[[0,-s],[hw,-s/2],[0,0],[-hw,-s/2]],[[-hw,-s/2],[0,0],[0,s],[-hw,s/2]],[[hw,-s/2],[0,0],[0,s],[hw,s/2]]],base=[fl?'#fff':'#8a909c','#14161b','#3b3f48'];
   faces.forEach((f,k)=>{g.beginPath();f.forEach((p,m)=>m?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=base[k];g.fill();
    // 面の模様（攻撃中ほど濃い）
@@ -14201,7 +14201,7 @@ function armFree(e){for(const a of e.vy.arms){a.gx=null;a.cx=null;a.k=7;a.off=0;
 const AST=[['#39442a','#0b0e08','#8fa35a'],['#c39a84','#36120f','#a3262e'],['#27357c','#060a1c','#c4d8ff']];
 function ribbon(v,r0,r1,n){const L=[],Rr=[];for(let i=0;i<=n;i++){const t=i/n,x=qp(v[0],v[2],v[4],t),y=qp(v[1],v[3],v[5],t),dx=2*(1-t)*(v[2]-v[0])+2*t*(v[4]-v[2]),dy=2*(1-t)*(v[3]-v[1])+2*t*(v[5]-v[3]),m=Math.hypot(dx,dy)||1,r=r0+(r1-r0)*t;L.push([x-dy/m*r-cam,y+dx/m*r]);Rr.push([x+dy/m*r-cam,y-dx/m*r])}
  g.beginPath();L.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));for(let i=n;i>=0;i--)g.lineTo(Rr[i][0],Rr[i][1]);g.closePath()}
-function drawArm(e,a,f,s,al){const v=armCv(e,a),st=AST[f-1],q=s||1;if(al!=null&&al<=.02)return;g.save();if(al!=null)g.globalAlpha*=al;ribbon(v,armR(0)*q,armR(1)*q,10);g.fillStyle=st[0];g.fill();g.strokeStyle=st[1];g.lineWidth=2.4;g.stroke();
+function drawArm(e,a,f,s,al){const v=armCv(e,a),st=AST[f-1],q=s||1;if(al!=null&&al<=.02)return;if(a.pose!='pen'&&window.V3D&&V3D.live&&V3D.pt&&V3D.pt.arm(v,a,f,q,st,al,HP,armR(0),armR(1)))return;g.save();if(al!=null)g.globalAlpha*=al;ribbon(v,armR(0)*q,armR(1)*q,10);g.fillStyle=st[0];g.fill();g.strokeStyle=st[1];g.lineWidth=2.4;g.stroke();
  const P2=t=>[qp(v[0],v[2],v[4],t)-cam,qp(v[1],v[3],v[5],t)];
  if(f==1){g.strokeStyle=st[2];g.lineWidth=1.3;g.beginPath();for(let i=0;i<=8;i++){const p=P2(i/8),w=Math.sin(i*1.5+a.i)*5*q;i?g.lineTo(p[0]+w,p[1]):g.moveTo(p[0]+w,p[1])}g.stroke();// 巻きつく蔓と葉
   if(a.i%2==0){g.fillStyle='#7f9a4a';g.strokeStyle='#0b0e08';g.lineWidth=1;for(const t of[.3,.62]){const p=P2(t);g.beginPath();g.ellipse(p[0]+8*q,p[1]-6*q,9*q,3.6*q,-.6+a.i,0,TAU);g.fill();g.stroke()}}}
@@ -14627,17 +14627,17 @@ function drawVines(x,y,s,t,k){if(k<=.02)return;g.save();g.lineCap='round';for(le
   for(let i=0;i<8;i++){const d=i%2?1:-1,L=(60+hs(i*5)*70)*s*k,yy=y+(-70+i*17)*s;g.moveTo(x+d*70*s,yy);g.quadraticCurveTo(x+d*(80*s+L*.6),yy-40*s+Math.sin(t+i)*8,x+d*(78*s+L),yy-(10-hs(i)*30)*s+Math.sin(t*1.2+i)*7)}
   g.strokeStyle=pass?'#5d7836':'#0b0f07';g.lineWidth=pass?3:6.5;g.stroke()}
  g.fillStyle='#86a548';g.strokeStyle='#0b0f07';g.lineWidth=1.1;for(let i=0;i<14;i++){const d=i%2?1:-1,L=(60+hs(i*5)*70)*s*k,q=.35+hs(i*9)*.6,yy=y+(-70+(i%8)*17)*s;g.save();g.translate(x+d*(78*s+L*q),yy-22*s*Math.sin(q*3)+Math.sin(t*1.2+i)*5*q);g.rotate(d*(.5+hs(i)*1)-(d<0?Math.PI:0)*0);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(d*9*s,-9*s,d*20*s*k,-2*s);g.quadraticCurveTo(d*9*s,5*s,0,0);g.fill();g.stroke();g.restore()}g.restore()}
-function bloom(x,y,r,sd,t,k){if(k<=.02)return;const cs=['#b4543a','#4f6fa8','#6a4a92'];g.save();g.translate(x,y);g.strokeStyle='#0b0f07';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(0,r*2.4);g.quadraticCurveTo(Math.sin(t+sd)*8,r*1.2,0,0);g.stroke();g.strokeStyle='#7f9a4a';g.lineWidth=2;g.stroke();g.rotate(Math.sin(t*.8+sd)*.15);g.lineWidth=1.4;g.strokeStyle='#0b0f07';const n=7;for(let j=0;j<2;j++)for(let i=0;i<n;i++){g.save();g.rotate((i+j*.5)/n*TAU);g.beginPath();g.ellipse(0,-r*(j?.55:.9)*k,r*.26,r*(j?.45:.62)*k,0,0,TAU);g.fillStyle=cs[(sd+j)%3];g.fill();g.stroke();g.restore()}
+function bloom(x,y,r,sd,t,k){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.bloom(x,y,r,sd,t,k))return;if(k<=.02)return;const cs=['#b4543a','#4f6fa8','#6a4a92'];g.save();g.translate(x,y);g.strokeStyle='#0b0f07';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(0,r*2.4);g.quadraticCurveTo(Math.sin(t+sd)*8,r*1.2,0,0);g.stroke();g.strokeStyle='#7f9a4a';g.lineWidth=2;g.stroke();g.rotate(Math.sin(t*.8+sd)*.15);g.lineWidth=1.4;g.strokeStyle='#0b0f07';const n=7;for(let j=0;j<2;j++)for(let i=0;i<n;i++){g.save();g.rotate((i+j*.5)/n*TAU);g.beginPath();g.ellipse(0,-r*(j?.55:.9)*k,r*.26,r*(j?.45:.62)*k,0,0,TAU);g.fillStyle=cs[(sd+j)%3];g.fill();g.stroke();g.restore()}
  g.fillStyle='#e8c46a';g.beginPath();g.arc(0,0,r*.34,0,TAU);g.fill();g.stroke();g.fillStyle='#17110b';g.beginPath();g.ellipse(Math.sin(t*.6+sd)*r*.1,0,r*.1,r*.24,0,0,TAU);g.fill();g.restore()}
 // 本：革表紙＋何枚もの頁。op=開き具合、kinds=頁の絵、fl=めくれ
-function drawTome(x,y,hw,hh,op,kinds,t,o){o=o||{};const w=hw*op,tl=16*hh/96;g.save();if(o.rot){g.translate(x,y);g.rotate(o.rot);g.translate(-x,-y)}
+function drawTome(x,y,hw,hh,op,kinds,t,o){o=o||{};if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.tome(page,x,y,hw,hh,op,kinds,t,o))return;const w=hw*op,tl=16*hh/96;g.save();if(o.rot){g.translate(x,y);g.rotate(o.rot);g.translate(-x,-y)}
  for(const d of[-1,1]){g.beginPath();g.moveTo(x,y-hh*1.06);g.lineTo(x+d*w*1.13,y-hh*1.06-tl);g.lineTo(x+d*w*1.13,y+hh*1.05-tl);g.lineTo(x,y+hh*1.08);g.closePath();const lg=g.createLinearGradient(x,0,x+d*w*1.13,0);lg.addColorStop(0,'#1a0f08');lg.addColorStop(1,C.lea);g.fillStyle=lg;g.fill();g.strokeStyle='#0a0503';g.lineWidth=2.5;g.stroke();g.fillStyle='#8a6a34';for(const q of[-1,1])g.fillRect(x+d*w*1.1-(d>0?7:0),y+q*hh*.96-tl-3,7,7)}
  for(let i=3;i>=0;i--)for(const d of[-1,1]){const fl=Math.sin(t*1.6+i*1.3+d)*3.2*(i<2?1.5:.6)*(1+(o.pul||0)),u=w*(1.05-i*.05),yy=y-hh*(.98-i*.015),lift=tl+fl+i*2.2,im=page(kinds[(i+(d>0?1:0))%4],i+(d>0?4:0)+(o.sd||0));if(i>0){// 後ろの頁は縁しか見えないので、画像を貼らず紙色で塗る（描画負荷の節約）
    g.beginPath();g.moveTo(x,yy);g.lineTo(x+d*u,yy-lift);g.lineTo(x+d*u,yy-lift+hh*1.94);g.lineTo(x,yy+hh*1.94);g.closePath();g.fillStyle=['','#c4ad78','#b39a66','#9c8352'][i];g.fill();g.strokeStyle='rgba(60,38,16,.7)';g.lineWidth=1;g.stroke();continue}
   if(d>0)quad(im,x,yy,u,-lift,0,hh*1.94,1,.05+i*.06);else quad(im,x-u,yy-lift,u,lift,0,hh*1.94,1,.1+i*.06)}
  if(o.flip>0){const a=(1-Math.min(1,o.flip))*Math.PI,cw=Math.cos(a);quad(page(kinds[0],7),cw>0?x:x+w*cw,cw>0?y-hh*.97:y-hh*.97-tl-Math.sin(a)*30,w*Math.abs(cw),(cw>0?-1:1)*(tl+Math.sin(a)*30),0,hh*1.94,1,.12)}
  const sg=g.createLinearGradient(x-14,0,x+14,0);sg.addColorStop(0,'rgba(10,5,2,0)');sg.addColorStop(.5,'rgba(10,5,2,.75)');sg.addColorStop(1,'rgba(10,5,2,0)');g.fillStyle=sg;g.fillRect(x-14,y-hh,28,hh*2);g.restore()}
-function heart(x,y,r,t,k){const b=1+.16*Math.pow(Math.max(0,Math.sin(t*5.2)),6)+.08*Math.pow(Math.max(0,Math.sin(t*5.2-.9)),6),q=r*b*k;if(q<1)return;g.save();g.translate(x,y);g.strokeStyle='#2a0608';g.lineWidth=q*.32;g.lineCap='round';g.beginPath();g.moveTo(-q*.2,-q*.7);g.quadraticCurveTo(-q*.3,-q*1.5,-q*.95,-q*1.5);g.moveTo(q*.15,-q*.7);g.quadraticCurveTo(q*.2,-q*1.7,q*.8,-q*1.6);g.stroke();g.strokeStyle='#b23a44';g.lineWidth=q*.17;g.stroke();
+function heart(x,y,r,t,k){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.heart(x,y,r,t,k))return;const b=1+.16*Math.pow(Math.max(0,Math.sin(t*5.2)),6)+.08*Math.pow(Math.max(0,Math.sin(t*5.2-.9)),6),q=r*b*k;if(q<1)return;g.save();g.translate(x,y);g.strokeStyle='#2a0608';g.lineWidth=q*.32;g.lineCap='round';g.beginPath();g.moveTo(-q*.2,-q*.7);g.quadraticCurveTo(-q*.3,-q*1.5,-q*.95,-q*1.5);g.moveTo(q*.15,-q*.7);g.quadraticCurveTo(q*.2,-q*1.7,q*.8,-q*1.6);g.stroke();g.strokeStyle='#b23a44';g.lineWidth=q*.17;g.stroke();
  g.beginPath();g.moveTo(0,q*1.15);g.bezierCurveTo(-q*1.35,q*.3,-q*1.05,-q*1.05,-q*.1,-q*.7);g.bezierCurveTo(q*.9,-q*1.15,q*1.3,q*.1,0,q*1.15);const rg=g.createRadialGradient(-q*.3,-q*.3,1,0,0,q*1.4);rg.addColorStop(0,'#ff8a80');rg.addColorStop(.45,'#b0242f');rg.addColorStop(1,'#3a070b');g.fillStyle=rg;g.fill();g.strokeStyle='#2a0608';g.lineWidth=2;g.stroke();
  g.strokeStyle='rgba(255,200,190,.6)';g.lineWidth=1.2;g.beginPath();for(let i=0;i<4;i++){g.moveTo(-q*.6+i*q*.35,-q*.5);g.quadraticCurveTo(-q*.4+i*q*.2,q*.1,-q*.15+i*q*.12,q*.7)}g.stroke();g.restore()}
 // 血管：本の表面を這う管と、頁の隙間の膜（第2形態）
@@ -15878,7 +15878,7 @@ function keySword(x,y,an,L,w,who,al){// 鍵の形をした切っ先の刀。(x,y
  g.strokeStyle=H?'rgba(255,190,160,.8)':'rgba(255,255,255,.95)';g.lineWidth=1.3;g.beginPath();g.moveTo(4,-w*.42);g.quadraticCurveTo(L*.55,-w*.55-L*.02,L*.98,-w*.12);g.stroke();
  g.fillStyle=CG;g.fillRect(-4,-w*.95,5,w*1.9);g.fillStyle=H?'#1a0c0c':'#26303a';g.fillRect(-32,-3.2,28,6.4);g.fillStyle=H?CH:CW;for(let i=0;i<4;i++)g.fillRect(-29+i*7,-1.2,3,2.4);
  g.strokeStyle=CG;g.lineWidth=2.6;g.beginPath();g.arc(-37,0,5.4,0,TAU);g.stroke();g.restore()}
-function padlock(x,y,s,op,col,al){g.save();if(al!=null)g.globalAlpha*=al;g.translate(x,y);g.scale(s,s);g.lineCap='butt';g.strokeStyle='#3a2a08';g.lineWidth=9;const sk=()=>{g.beginPath();g.moveTo(-11,-6-op*4);g.lineTo(-11,-18-op*10);g.arc(0,-18-op*10,11,PI,0);g.lineTo(11,op>.1?-14-op*10:-6);g.stroke()};sk();g.strokeStyle=col;g.lineWidth=5.6;sk();
+function padlock(x,y,s,op,col,al){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.lock(x,y,s,op,col,al))return;g.save();if(al!=null)g.globalAlpha*=al;g.translate(x,y);g.scale(s,s);g.lineCap='butt';g.strokeStyle='#3a2a08';g.lineWidth=9;const sk=()=>{g.beginPath();g.moveTo(-11,-6-op*4);g.lineTo(-11,-18-op*10);g.arc(0,-18-op*10,11,PI,0);g.lineTo(11,op>.1?-14-op*10:-6);g.stroke()};sk();g.strokeStyle=col;g.lineWidth=5.6;sk();
  g.fillStyle='#3a2a08';rr(-20,-9,40,34,5);g.fill();const lg=g.createLinearGradient(0,-8,0,24);lg.addColorStop(0,'#fff0b8');lg.addColorStop(.35,col);lg.addColorStop(1,'#8a5a10');g.fillStyle=lg;rr(-17.5,-6.5,35,29,3.5);g.fill();g.fillStyle='#1a1204';g.beginPath();g.arc(0,4,4.6,0,TAU);g.fill();g.beginPath();g.moveTo(-2.2,5);g.lineTo(2.2,5);g.lineTo(3.6,15);g.lineTo(-3.6,15);g.fill();g.restore()}
 function hzPath(q){g.beginPath();if(q.sh=='seg'){const a=Math.atan2(q.by-q.ay,q.bx-q.ax),nx=-Math.sin(a)*q.r,ny=Math.cos(a)*q.r;g.moveTo(q.ax-cam+nx,q.ay+ny);g.lineTo(q.bx-cam+nx,q.by+ny);g.lineTo(q.bx-cam-nx,q.by-ny);g.lineTo(q.ax-cam-nx,q.ay-ny);g.closePath()}else{const v=vis(),a=Math.max(q.x0,v[0]-60),b=Math.min(q.x1,v[1]+60);g.rect(a-cam,Math.max(q.y0,v[2]-10),b-a,Math.min(q.y1,GY+3)-Math.max(q.y0,v[2]-10))}}
 function drawHz(){for(const q of VX.hz){if(q.dl>0)continue;const col=colOf(q);g.save();
@@ -15905,7 +15905,7 @@ function drawHz(){for(const q of VX.hz){if(q.dl>0)continue;const col=colOf(q);g.
    else{hzPath(q);g.globalAlpha=a;g.globalCompositeOperation='lighter';const lg=g.createLinearGradient(0,GY-300,0,GY);lg.addColorStop(0,hexA(col,0));lg.addColorStop(1,hexA(col,.7));g.fillStyle=lg;g.fill();g.globalCompositeOperation='source-over';if(q.st=='slam'){const m=(q.x0+q.x1)/2-cam;blade(m-(q.f||1)*70,vis()[2]+20,m+(q.f||1)*12,GY+6,26,col,k)}}}
   g.restore()}}
 function drawSl(){for(const q of VX.sl)if(q.t>=0)blade(q.x0-cam,q.y0,q.x1-cam,q.y1,q.w,q.col,CL(q.t/q.d,0,1))}
-function drawChain(x0,y0,x1,y1,sag,s,al){const L=Math.hypot(x1-x0,y1-y0),n=Math.min(70,Math.max(3,Math.round(L/(11*s))));g.save();if(al!=null)g.globalAlpha*=al;g.lineWidth=2.1*s;let px=0,py=0;for(let i=0;i<=n;i++){const u=i/n,x=lerp(x0,x1,u)-cam,y=lerp(y0,y1,u)+sag*4*u*(1-u);if(i){const a=Math.atan2(y-py,x-px),mx=(x+px)/2,my=(y+py)/2;g.save();g.translate(mx,my);g.rotate(a);g.strokeStyle='#2a1d06';g.lineWidth=3.6*s;g.beginPath();if(i%2)g.ellipse(0,0,6.6*s,3.4*s,0,0,TAU);else{g.moveTo(-6.6*s,0);g.lineTo(6.6*s,0)}g.stroke();g.strokeStyle=i%2?CG:'#b98a26';g.lineWidth=1.7*s;g.stroke();g.restore()}px=x;py=y}g.restore()}
+function drawChain(x0,y0,x1,y1,sag,s,al){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.chain(x0,y0,x1,y1,sag,s,al))return;const L=Math.hypot(x1-x0,y1-y0),n=Math.min(70,Math.max(3,Math.round(L/(11*s))));g.save();if(al!=null)g.globalAlpha*=al;g.lineWidth=2.1*s;let px=0,py=0;for(let i=0;i<=n;i++){const u=i/n,x=lerp(x0,x1,u)-cam,y=lerp(y0,y1,u)+sag*4*u*(1-u);if(i){const a=Math.atan2(y-py,x-px),mx=(x+px)/2,my=(y+py)/2;g.save();g.translate(mx,my);g.rotate(a);g.strokeStyle='#2a1d06';g.lineWidth=3.6*s;g.beginPath();if(i%2)g.ellipse(0,0,6.6*s,3.4*s,0,0,TAU);else{g.moveTo(-6.6*s,0);g.lineTo(6.6*s,0)}g.stroke();g.strokeStyle=i%2?CG:'#b98a26';g.lineWidth=1.7*s;g.stroke();g.restore()}px=x;py=y}g.restore()}
 
 // =====================================================================
 // 4. 二人の剣士（骨格＋衣。姿勢は POSE を補間するだけ）
@@ -15938,7 +15938,7 @@ function figTick(F,dt){F.lx=F.x;
  F.vx+=(((F.x-F.lx)/Math.max(dt,.001))-F.vx)*Math.min(1,dt*12);F.vx=CL(F.vx,-900,900);for(const h of F.gh)h.t+=dt;F.gh=F.gh.filter(h=>h.t<.26);F.kh=Math.max(0,F.kh-dt*2)}
 function limb(ax,ay,bx,by,l,bd,w,col,ol){const dx=bx-ax,dy=by-ay,D=Math.min(Math.hypot(dx,dy)||1,l*2-.5),h=Math.sqrt(Math.max(0,l*l-D*D/4)),mx=(ax+bx)/2-dy/D*h*bd,my=(ay+by)/2+dx/D*h*bd;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(ax,ay);g.lineTo(mx,my);g.lineTo(bx,by);if(ol){g.strokeStyle=ol;g.lineWidth=w+2.6;g.stroke()}g.strokeStyle=col;g.lineWidth=w;g.stroke()}
 const SK={H:{b:'#101018',b2:'#1d1b24',ol:'#ff5a36',ln:'#8e1f16',sash:'#d8321c',h1:'#34343f',h2:'#0c0c12',key:CH,sw:12,sl:142},W:{b:'#e6ebf0',b2:'#a9b6c4',ol:'#2a3644',ln:'#5f7488',sash:'#4fb6e0',h1:'#ffffff',h2:'#9fb0c0',key:'#1aa7e6',sw:6.4,sl:158}};
-function drawFig(F,o){o=o||{};const s=SK[F.who],p=o.p||F.p,t=T+(F.who=='H'?0:3),br=Math.sin(t*1.7)*1.3,al=(o.al==null?1:o.al)*F.al;if(al<=.01)return;const x=(o.x==null?F.x:o.x)-cam+(o.dx||0),f=o.f||F.f;
+function drawFig(F,o){o=o||{};const s=SK[F.who],p=o.p||F.p,t=T+(F.who=='H'?0:3),br=Math.sin(t*1.7)*1.3,al=(o.al==null?1:o.al)*F.al;if(al<=.01)return;const x=(o.x==null?F.x:o.x)-cam+(o.dx||0),f=o.f||F.f;if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.fig(F,p,o,x,f,br,al))return;
  g.save();g.globalAlpha*=al;g.translate(x,F.y+(o.dy||0));if(!o.gh){g.fillStyle='rgba(0,0,0,.42)';g.beginPath();g.ellipse(6*f,3,54,6,0,0,TAU);g.fill()}
  g.scale(f*1.06,1.06);const vx=F.vx*f,wd=-CL(vx*.07,-44,44),hp=p.hip,ch=[p.ch[0],p.ch[1]+br],hd=[ch[0]+(ch[0]-hp[0])*.32+2,ch[1]-31];
  if(o.gh){g.globalCompositeOperation='lighter'}
@@ -16595,7 +16595,7 @@ function face2(i,cx,cy,ux,uy,wx,wy,o){const t=tex(i);g.save();g.transform(ux/99,
    g.save();g.globalAlpha*=CL(o.gl||0,0,1);g.beginPath();g.moveTo(0,0);g.arc(0,0,112,o.flow,o.flow+1.5);g.closePath();g.clip();D(t[1]);g.restore()}else if(o.gl>0){g.save();g.globalAlpha*=CL(o.gl,0,1);D(t[1]);g.restore()}if(o.red>0){g.globalAlpha*=CL(o.red,0,1);D(t[2])}}
  if(o.fl){g.globalCompositeOperation='lighter';pent(g,0,0,97,0);g.fillStyle=o.fl===true?'rgba(255,255,255,.4)':'rgba(255,240,215,.16)';g.fill()}g.restore()}
 // 独立したプレート（厚みのある五角形）。(x,y) 画面、s 半径
-function plate(x,y,s,rx,ry,rz,i,o){o=o||{};if(s<1.5)return;const M=rot(rx,ry,rz),U=mul(M,[0,-s,0]),Wv=mul(M,[s,0,0]),n=mul(M,[0,0,1]),th=(o.th||.17)*s,front=n[2]>=0,bx=-n[0]*th*(front?1:-1),by=-n[1]*th*(front?1:-1);
+function plate(x,y,s,rx,ry,rz,i,o){o=o||{};if(s<1.5)return;const M=rot(rx,ry,rz),U=mul(M,[0,-s,0]),Wv=mul(M,[s,0,0]),n=mul(M,[0,0,1]);if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.plate(tex,x,y,s,U,Wv,n,i,o))return;const th=(o.th||.17)*s,front=n[2]>=0,bx=-n[0]*th*(front?1:-1),by=-n[1]*th*(front?1:-1);
  g.save();if(o.al!=null)g.globalAlpha*=o.al;const pt=k=>{const a=k*TAU/5,c=Math.cos(a),d=Math.sin(a);return[x+U[0]*c+Wv[0]*d,y+U[1]*c+Wv[1]*d]},V=[0,1,2,3,4].map(pt);
  if(s>9){// 側面
   g.lineJoin='round';for(let k=0;k<5;k++){const a=V[k],b=V[(k+1)%5];g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(b[0]+bx,b[1]+by);g.lineTo(a[0]+bx,a[1]+by);g.closePath();g.fillStyle=k%2?'#4a3a24':'#33264a';g.fill()}g.beginPath();V.forEach((p,k)=>g[k?'lineTo':'moveTo'](p[0]+bx,p[1]+by));g.closePath();g.fillStyle='#1d1528';g.fill()}
@@ -16605,7 +16605,7 @@ function plate(x,y,s,rx,ry,rz,i,o){o=o||{};if(s<1.5)return;const M=rot(rx,ry,rz)
 // 内部の黒い破片：不規則に角張った塊と、直方体（モノリスの欠片）が混ざる
 const COREB=(()=>{const L=[];for(let k=0;k<9;k++){const slab=k<3,d=slab?[.1+hs(k)*.05,.3+hs(k*3)*.16,.05]:[.13+hs(k*5)*.12,.14+hs(k*7)*.15,.1+hs(k*2)*.1],a=k*2.4,q=k?.16+hs(k*9)*.24:0,p=[Math.cos(a)*q,(hs(k*4)-.5)*.62,Math.sin(a)*q],V=[];for(let i=0;i<8;i++){const j=slab?0:.42,f=n=>1+(hs(k*31+i*7+n)-.6)*j;V.push([(i&1?1:-1)*d[0]*f(1),(i&2?1:-1)*d[1]*f(2),(i&4?1:-1)*d[2]*f(3)])}L.push({p,V,r:[hs(k)*.9-.45,k*1.3,hs(k*6)*.8-.4]})}return L})();
 const BXF=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
-function coreDraw(x,y,R,rx,ry,ex,al,spd){const M=rot(rx,ry,0),q=[];for(const b of COREB){const B=rot(b.r[0]+T*.1*(spd||1),b.r[1]+T*.16*(spd||1),b.r[2]),o=mul(M,b.p.map(z=>z*(1+ex)));q.push({z:o[2],o,V:b.V.map(v=>{const w=mul(M,mul(B,v));return[x+(o[0]+w[0])*R,y+(o[1]+w[1])*R,o[2]+w[2]]})})}
+function coreDraw(x,y,R,rx,ry,ex,al,spd){if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.core(COREB,BXF,rot,x,y,R,rx,ry,ex,al,spd))return;const M=rot(rx,ry,0),q=[];for(const b of COREB){const B=rot(b.r[0]+T*.1*(spd||1),b.r[1]+T*.16*(spd||1),b.r[2]),o=mul(M,b.p.map(z=>z*(1+ex)));q.push({z:o[2],o,V:b.V.map(v=>{const w=mul(M,mul(B,v));return[x+(o[0]+w[0])*R,y+(o[1]+w[1])*R,o[2]+w[2]]})})}
  q.sort((a,b)=>a.z-b.z);g.save();if(al!=null)g.globalAlpha*=al;g.lineJoin='round';for(const b of q)for(const f of BXF){const a=b.V[f[0]],c=b.V[f[1]],d=b.V[f[2]],k=(c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]);if(k<=0)continue;const e2=b.V[f[3]],nz2=Math.min(1,k/(R*R*.16));g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.lineTo(e2[0],e2[1]);g.closePath();const v=8+Math.round(nz2*17);g.fillStyle=`rgb(${v},${v},${v+5})`;g.fill();g.strokeStyle='rgba(150,130,190,.42)';g.lineWidth=.9;g.stroke()}g.restore()}
 
 // =====================================================================
@@ -16922,13 +16922,14 @@ function shell(e,x,y,s,al,o){const c=e.dod,R=RB*s,M=rot(c.rx,c.ry,0),op=(o&&o.op
  for(let i=0;i<12;i++){const F=c.F[i],G=GEO[i],n=mul(M,G.n),k=1+op*(F.sp||c.ph==3?1:.55)+ab*.05;L.push({i,F,G,n,C:mul(M,G.C).map(z=>z*k*R),gone:F.br||F.off||c.shed[i]})}
  g.save();if(al!=null)g.globalAlpha*=al;
  // 内部の闇（紫のにじみ）
- let rg=g.createRadialGradient(x,y,R*.1,x,y,R*1.02);rg.addColorStop(0,'rgba(8,8,11,1)');rg.addColorStop(.7,'rgba(22,15,34,.96)');rg.addColorStop(1,'rgba(81,65,111,.25)');g.fillStyle=rg;g.beginPath();g.arc(x,y,R*.9,0,TAU);g.fill();
+ let rg=g.createRadialGradient(x,y,R*.1,x,y,R*1.02);rg.addColorStop(0,'rgba(8,8,11,1)');rg.addColorStop(.7,'rgba(22,15,34,.96)');rg.addColorStop(1,'rgba(81,65,111,.25)');g.fillStyle=rg;g.beginPath();g.arc(x,y,R*(window.V3D&&V3D.live&&V3D.pt?.004:.9),0,TAU);g.fill();
+ const J3=window.V3D&&V3D.live&&V3D.pt&&V3D.pt.shell(tex,L.map(q=>{const F=q.F,act=q.i>=(c.ph-1)*4&&q.i<c.ph*4;return{i:q.i,C:q.C,gone:q.gone,u:mul(M,q.G.u),w:mul(M,q.G.w),n:q.n,o:{al:1,crk:F.hp<F.mhp*.4?2:F.hp<F.mhp*.75?1:0,flow:T*.8+q.i*1.3,gl:Math.max(ab,F.gl,c.ab.glow,act&&!F.sp?.55:0),red:F.gl>.05&&c.atk?F.gl*.7:0,fl:e.fl>0&&!c.U&&c.ph>0?1:0}}}),x,y,R);
  // 奥側の面（裏）
- for(const q of L)if(q.n[2]<0&&!q.gone){const u=mul(M,q.G.u),w=mul(M,q.G.w);g.beginPath();for(let k=0;k<5;k++){const a=k*TAU/5,cx=Math.cos(a)*.93,cy=Math.sin(a)*.93;g[k?'lineTo':'moveTo'](x+q.C[0]+(u[0]*cx+w[0]*cy)*R,y+q.C[1]+(u[1]*cx+w[1]*cy)*R)}g.closePath();g.fillStyle='#231a30';g.fill();g.strokeStyle='rgba(165,138,89,.55)';g.lineWidth=1.4;g.stroke()}
+ if(!J3)for(const q of L)if(q.n[2]<0&&!q.gone){const u=mul(M,q.G.u),w=mul(M,q.G.w);g.beginPath();for(let k=0;k<5;k++){const a=k*TAU/5,cx=Math.cos(a)*.93,cy=Math.sin(a)*.93;g[k?'lineTo':'moveTo'](x+q.C[0]+(u[0]*cx+w[0]*cy)*R,y+q.C[1]+(u[1]*cx+w[1]*cy)*R)}g.closePath();g.fillStyle='#231a30';g.fill();g.strokeStyle='rgba(165,138,89,.55)';g.lineWidth=1.4;g.stroke()}
  // 内部の黒い破片（常に中にあり、穴・欠けた面・裂け目から見える）
  coreDraw(x,y,R*(c.ph==3?1.06:.92),c.rx*.6,c.ry*.7,c.ph==3?.1+c.peel*.35:0,1,c.ph);
  // 手前側の面
- const F2=L.filter(q=>q.n[2]>=0&&!q.gone).sort((a,b)=>a.n[2]-b.n[2]);for(const q of F2){const u=mul(M,q.G.u),w=mul(M,q.G.w),F=q.F,act=q.i>=(c.ph-1)*4&&q.i<c.ph*4,k=.95,jx=c.ph==3&&Math.random()<.04?rnd(-6,6):0;
+ const F2=L.filter(q=>q.n[2]>=0&&!q.gone).sort((a,b)=>a.n[2]-b.n[2]);if(!J3)for(const q of F2){const u=mul(M,q.G.u),w=mul(M,q.G.w),F=q.F,act=q.i>=(c.ph-1)*4&&q.i<c.ph*4,k=.95,jx=c.ph==3&&Math.random()<.04?rnd(-6,6):0;
   // 縁の厚み
   g.beginPath();for(let m=0;m<5;m++){const a=m*TAU/5,cx=Math.cos(a)*k,cy=Math.sin(a)*k;g[m?'lineTo':'moveTo'](x+q.C[0]*.93+(u[0]*cx+w[0]*cy)*R,y+q.C[1]*.93+(u[1]*cx+w[1]*cy)*R)}g.closePath();g.fillStyle='#2b2038';g.fill();
   face2(q.i,x+q.C[0]+jx,y+q.C[1],u[0]*R*k,u[1]*R*k,w[0]*R*k,w[1]*R*k,{sh:CL(.72-q.n[2]*.62-q.n[1]*.25+(F.sp?.22:0),0,.8),crk:F.hp<F.mhp*.4?2:F.hp<F.mhp*.75?1:0,flow:ab>.05?T*7+q.i:F.gl>.05?null:T*(.8+q.i*.03)+q.i*1.3,gl:Math.max(ab,F.gl,c.ab.glow,act&&!F.sp?.55:0),red:F.gl>.05&&c.atk?F.gl*.7:0,fl:e.fl>0&&!c.U&&c.ph>0?1:0})
@@ -17368,6 +17369,7 @@ function armTo(sx,sy,hx,hy,bd,liq){const l=72,dx=hx-sx,dy=hy-sy,D=Math.min(Math.
 const ARM={idle:[[94,-96],[-92,-90]],pour:[[52,-258],[-62,-120]],raise:[[84,-272],[-86,-268]],down:[[104,-62],[-104,-66]],wide:[[146,-190],[-146,-190]],hug:[[14,-142],[-12,-136]],side:[[150,-120],[-84,-84]],hang:[[48,-62],[-50,-60]]};
 function drawVessel(c,o){o=o||{};const liq=o.liq||0,mem=o.mem==null?c.mem/255:o.mem,ck=o.ck==null?(c.ph==1?.2+(1-(c.hr||1))*1.2:1):o.ck,t=T,GO='#e0b84c',OL=liq?CL1:'#2b3f37',sway=-CL((o.vx||0)*.09,-26,26);
  g.save();g.scale(1.04,1.04);g.lineJoin='round';g.lineCap='round';
+ if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.vessel(c,o,mem,sway,ck)){g.restore();return}
  // 光輪：16 進の数字がまわる
  g.save();g.translate(0,-212);g.strokeStyle='rgba(20,30,20,.7)';g.lineWidth=7;g.beginPath();g.arc(0,0,92,0,TAU);g.stroke();g.strokeStyle=liq?CL1:GO;g.lineWidth=2.6;g.beginPath();g.arc(0,0,94,0,TAU);g.stroke();g.lineWidth=1.2;g.beginPath();g.arc(0,0,74,0,TAU);g.stroke();g.font='bold 11px Courier New,monospace';g.textAlign='center';const lit=Math.floor(CL(mem,0,.999)*16);for(let i=0;i<16;i++){const a=i*TAU/16-PI/2+t*.12*(c.f||1);g.save();g.scale(c.f||1,1);g.translate(Math.cos(a)*84,Math.sin(a)*84);g.rotate(a+PI/2);g.fillStyle=i<=lit?(liq?'#fff':'#fff3c0'):'rgba(224,184,76,.4)';g.fillText('0123456789ABCDEF'[i],0,4);g.restore();if(i%2==0){const b=a+TAU/32;g.beginPath();g.moveTo(Math.cos(b)*97,Math.sin(b)*97);g.lineTo(Math.cos(b)*(i%4?108:120),Math.sin(b)*(i%4?108:120));g.lineWidth=i%4?2:3.2;g.stroke()}}g.restore();
  // 杯から背中へ流れ落ちる液体（長い髪のように見える）
@@ -17402,6 +17404,7 @@ function drawVessel(c,o){o=o||{};const liq=o.liq||0,mem=o.mem==null?c.mem/255:o.
 
 // ---------- 雫（あふれた値）。放っておくと合体して桁が上がる ----------
 function drawBlob(e){const b=e.ofB,x=e.x-cam,r=b.r*(b.in<1?eOut(b.in):1),sq=b.sq||0,wb=Math.sin(T*7+b.sd)*.05,y=e.y,sx=1+sq*.32+wb,sy=1-sq*.36-wb;g.save();g.globalAlpha=1;if(y>GY-90){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(x,GY+3,r*1.05,4,0,0,TAU);g.fill()}
+ if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.blob(b,x,y,r,sx,sy,e.fl>0||b.ht>0)){g.restore();return}
  g.translate(x,y);g.scale(sx,sy);const body=k=>{g.beginPath();g.moveTo(0,-r*2.15*k);g.bezierCurveTo(r*.42*k,-r*1.62*k,r*1.08*k,-r*1.1,r*1.02*k,-r*.6);g.bezierCurveTo(r*.98*k,r*.08,-r*.98*k,r*.08,-r*1.02*k,-r*.6);g.bezierCurveTo(-r*1.08*k,-r*1.1,-r*.42*k,-r*1.62*k,0,-r*2.15*k);g.closePath()};
  body(1.1);g.fillStyle=e.fl>0?'#fff':b.ht>0?'#fff':'#04180b';g.fill();body(1);const c=['#7fd63a','#c8f53c','#ffe95a'][b.sz-1];g.fillStyle=e.fl>0?'#fff':['#2c7d22','#4a9a24','#a8861c'][b.sz-1];g.fill();g.save();g.clip();g.fillStyle=c;g.beginPath();g.ellipse(-r*.16,-r*.86,r*.86,r*.82,0,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(-r*.42,-r*1.16,r*.2,r*.32,.5,0,TAU);g.fill();g.restore();
  g.fillStyle='#062010';g.font=`bold ${Math.round(r*.95)}px Courier New,monospace`;g.textAlign='center';g.fillText(['1','2','4'][b.sz-1],r*.1,-r*.42);g.restore()}
@@ -17844,7 +17847,7 @@ function leg(hx,hy,ph,fore,st,cr,back,C,gh){// 駆け足の一本の脚。st=1 �
  pth();g.strokeStyle=back?C.d:C.c;g.lineWidth=13;g.stroke();pth();g.strokeStyle=back?'#0a0812':'#15121f';g.lineWidth=9.4;g.stroke();
  g.fillStyle=back?'#8a86a0':'#f2f0f8';g.strokeStyle='#0a0812';g.lineWidth=1.2;g.save();g.translate(kx,ky);g.rotate(Math.atan2(wy-ky,wx-kx));g.beginPath();g.moveTo(-7,-5.5);g.lineTo(25,-4);g.lineTo(34,0);g.lineTo(25,4);g.lineTo(-5,5);g.closePath();g.fill();g.stroke();g.restore();
  g.fillStyle=back?C.d:C.c;g.beginPath();g.moveTo(wx-5,wy-5);g.lineTo(wx+15,wy);g.lineTo(wx+2,wy+4);g.lineTo(wx-7,wy+2);g.fill()}
-function drawBeast(F,o){o=o||{};const C=CT[F.who]||CT.A,al=(o.al==null?1:o.al)*F.al;if(al<=.01)return;const G=o.g==null?F.g:o.g,x=(o.x==null?F.x:o.x)-cam+(o.dx||0),y=o.y==null?F.y:o.y,f=o.f||F.f,st=o.gh?1:F.st,cr=o.gh?0:F.cr,gh=o.gh?hexA(C.c,.6):null,bob=Math.sin(G*2)*5*(1-st)*(1-cr);
+function drawBeast(F,o){o=o||{};const C=CT[F.who]||CT.A,al=(o.al==null?1:o.al)*F.al;if(al<=.01)return;const G=o.g==null?F.g:o.g,x=(o.x==null?F.x:o.x)-cam+(o.dx||0),y=o.y==null?F.y:o.y,f=o.f||F.f,st=o.gh?1:F.st,cr=o.gh?0:F.cr,gh=o.gh?hexA(C.c,.6):null,bob=Math.sin(G*2)*5*(1-st)*(1-cr);if(window.V3D&&V3D.live&&V3D.pt&&V3D.pt.beast(F,o,x,y,f,G,st,cr,al))return;
  g.save();g.globalAlpha*=al;if(!o.gh){g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(x,GY+3,86*(1+y*.0016),6,0,0,TAU);g.fill()}
  g.translate(x,GY+y+(cr*34));g.scale(f*1.16,1.16);g.rotate(F.tilt+Math.sin(G+.6)*.055*(1-st)*(1-cr)-(o.gh?0:st*.05));g.translate(0,bob);if(o.gh)g.globalCompositeOperation='lighter';
  // 尾：流れるデータの帯
@@ -18213,5 +18216,6 @@ if(vv&&vm)vv.addEventListener('resize',()=>{if(!zoomed()||tm)return;vm.content=b
 <script src="./js/v3d-fpv.js"></script>
 <script src="./js/v3d-main.js"></script>
 <script src="./js/v3d-bosses.js"></script>
+<script src="./js/v3d-parts.js"></script>
 <script src="./js/v3d-field.js"></script>
 </body></html>

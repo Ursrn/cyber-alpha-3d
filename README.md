@@ -25,6 +25,7 @@ python3 -m http.server 8000
 | `js/v3d-fpv.js` | 一人称視点 |
 | `js/v3d-main.js` | 毎フレームの描画・カメラ・ホーム画面の主人公 |
 | `js/v3d-bosses.js` | 機械神8体・追加の敵5種・追加ボス3種の3Dモデル（骨組みは元コードの姿勢の値で動く） |
+| `js/v3d-parts.js` | ∅-PARTS / UNTERMINATED のボス8体の3Dモデル（位置・回転・姿勢は元コードの値のまま） |
 | `js/v3d-field.js` | フィールドバトル（前後左右に動く三人称後方視点）。位置の計算・狙い・カメラ・円形の広場・レーダー |
 | `lib/three.min.js` | three.js r160（MIT License） |
 | `bgm/` `icons/` | 2D版と同じ |

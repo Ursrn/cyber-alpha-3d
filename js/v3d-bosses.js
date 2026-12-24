@@ -208,6 +208,7 @@ function quad4(e,k){const D=Q4[k],K=e.h/D.h,x=e.x-cam,f=e.fd||(P.x>e.x?1:-1),ai=
  m.body.position.y=by;for(let i=0;i<4;i++){const sx=i<2?1:-1,sz=i%2?1:-1,p=ph+i*1.6+(i==1||i==2?PI:0),X=sx*22*q,Z=sz*19*q,H=38*q+by,fx=sx*(34+(pl?7:0))*q+sin(p)*6*q*mv,fz=sz*(33+(pl?5:0))*q,fy=Math.max(0,cos(p))*5*q*mv+(hop?14*q:0),kx=sx*36*q,kz=sz*35*q,ky=(34*q+by*.7)*(hop?.9:1);bone(m['u'+(i+1)],X,H,Z,kx,ky,kz);bone(m['l'+(i+1)],kx,ky,kz,fx,fy+4*q,fz);m['f'+(i+1)].position.set(fx,fy,fz)}
  let a=.95,r=0;if(b){a=.12;if(ai=='snipe')a=-Math.atan2(sin(e.ang),cos(e.ang)*f)}else if(ai=='fire')r=sin((.35-e.t)/.35*PI)*8;m.gun.position.set(D.gun[0]-cos(a)*r,D.gun[1]+by-sin(a)*r,0);m.gun.rotation.z=a;
  const tel=e.boss&&TELL.test(ai)&&Math.floor(T*14)%2;finish(o,e,e.fl>0?.6:tel?.22:0,e.c,e.ey||'#ff5a20',0);if(e.boss)o.mt.uniforms.uEye.value.set('#ffd080');alpha(o,1);return true}
+V.bk={alpha,S2,ring};
 V.nx=e=>{try{return V.live&&nx(e)}catch(x){if(errs++<5)console.error('v3d nx',x);return false}};let errs=0;
 
 // ---------- 元の描画へつなぐ ----------
