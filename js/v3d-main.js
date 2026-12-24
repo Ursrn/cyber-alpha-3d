@@ -85,13 +85,14 @@ let errs=0;const tr=(f,n)=>{try{return f()}catch(e){if(errs++<8)console.error('v
 V.draw=function(){V.live=1;V.hidePl();V.enBegin();V.wpBegin();camera();
  const key=V.bgKey();if(key[0]=='#'){LY.back.begin();V.to(LY.back);glow('#000',0);tr(bg,'bg');reset()}
  V.bgFrame(key,V.view.yaw,V.view.pit);
- LY.fx.begin();V.fxBegin();V.to(LY.fx);glow('#000',0);tr(tcamApply,'cam');const M=g.getTransform();V.fxX0=P?M.a*(P.x-cam)+M.e-W/2:0;
+ LY.fx.begin();V.fxBegin();V.to(LY.fx);glow('#000',0);if(!(V.F&&V.F.on))tr(tcamApply,'cam'); // フィールドでは絵の拡大をせず、カメラ自体を動かす
+  const M=g.getTransform();V.fxX0=P?M.a*(P.x-cam)+M.e-W/2:0;
  if(V.heroOn())tr(hero,'hero');else if(P){
   const fd=V.F&&V.F.on&&V.view.fd>.5;let sl=0;for(const e of E){const rel=e.boss?!(e.bk=='walker'||e.bk=='charger'||e.bk=='ship'):TY[e.k]&&TY[e.k].nx;same(rel?(e.boss?LY.boss:LY.nx):LY.fx,M);if(rel&&e.boss)LY.boss.dp.value=cl(e.w*.34,30,84)*M.a;V.fxLive(0);if(fd){V.fdDraw(e,rel,sl,()=>tr(()=>dE(e),'dE'));if(rel&&!e.boss)sl++}else tr(()=>dE(e),'dE')}
   V.padX=0;V.to(LY.fx);V.fxLive(1); // 敵の体力バーなどは絵のまま
   for(const b of B){g.strokeStyle=b.c;g.lineWidth=b.w;glow(b.c,10);g.globalAlpha=.9;g.beginPath();g.moveTo(b.x-cam-b.vx*.035,b.y-b.vy*.035);g.lineTo(b.x-cam,b.y);g.stroke();g.globalAlpha=1}glow('#000',0);
   aura();gcharge();
-  if(P.inv<=0||Math.floor(T*22)%2){same(LY.act,M);tr(dPR,'dPR');tr(V.arms,'arms');V.to(LY.fx)}
+  if(1){same(LY.act,M);tr(dPR,'dPR');tr(V.arms,'arms');V.to(LY.fx)}
   armDraw();drawSL();drawGH();drawFR();drawBM();drawIT();drawEB();drawUX();glow('#000',0);
   for(const p of PT)if(p.sm){g.globalAlpha=Math.max(0,p.l/p.m)*.35;g.fillStyle=p.c;g.beginPath();g.arc(p.x-cam,p.y,p.s,0,6.3);g.fill()}g.globalAlpha=1;
   V.fxLive(0);if(!(V.F&&V.F.on))drawDN()}

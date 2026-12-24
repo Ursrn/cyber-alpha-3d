@@ -41,9 +41,10 @@ function place(e,init){const r=Math.min(Math.abs(e.x-P.x),760);if(BOSS&&e!=BOSS&
 function target(att,dt){const b=BOSS&&!BOSS.dead&&E.includes(BOSS)?BOSS:null;if(F.ghost>0)F.ghost-=dt;let t=F.tgt;if(t&&(t.dead||!E.includes(t))){F.ghost=.38;F.tgt=t=null}
  if(F.ghost>0&&!b)return;if(b&&(!att||!t||t==b||P.at<=0)){t=b}
  else if(!t||!att||Math.hypot(t.fx-F.px,t.fz-F.pz)>420){let bs=1e9,q=null;const la=att&&(F.sx||F.sy)?F.mv:F.face;for(const e of E){if(e.dead||e.fx==null||e.inv)continue;const d=Math.hypot(e.fx-F.px,e.fz-F.pz),an=Math.abs(wrapA(Math.atan2(e.fz-F.pz,e.fx-F.px)-la)),s=d*(1+an*.45)*(e==t?.72:1);if(s<bs){bs=s;q=e}}t=q}
- if(t!=F.tgt){F.tgt=t;F.fresh=1;if(t&&t!=b)F.sg=1}
+ if(t!=F.tgt){F.tgt=t;F.fresh=1;if(t&&t!=b)F.sg=P.f}
  if(t){const x=t.fx-F.px,z=t.fz-F.pz,r=Math.hypot(x,z);if(F.fresh&&t==b)F.sg=Math.sign(b.x-P.x)||1;else if(!F.fresh&&!F.keep)F.sg=(x*F.c+z*F.s)<0?-1:1;F.fresh=F.keep=0;if(r>14)setA(Math.atan2(z*F.sg,x*F.sg))}
- else if(!att)setA(F.face)}
+ else if(!att)setA(F.face+(F.sg<0?PI:0))
+ if(!b&&!att&&!(F.ghost>0))setA(F.face+(F.sg<0?PI:0))}
 
 // ---------- 1ステップ：元の update を挟んで座標を直す ----------
 const RNGW={s:1,r:1,q:1,f:1,v:1};
@@ -55,8 +56,9 @@ const _up=update;update=function(dt){
  const mv=F.cam+Math.atan2(ix,iy);if(m)F.mv=mv;
  const att=!!(K.a||K.x||P.at>0||P.hold>.05||P.burst>0||P.bq||P.bm||P.fl>0||P.buf>0||ci);
  if(!ci)target(att,dt);
- const f0=F.sg,ta=F.a+(f0<0?PI:0),fd=Math.cos(mv-F.a);
- let pf=P.f;if(!ci){if(att&&(F.tgt||F.ghost>0)){pf=f0;F.face=ez(F.face,ta,1-Math.exp(-dt*26))}else if(m){if(Math.abs(fd)>.2)pf=fd>0?1:-1;F.face=ez(F.face,mv,1-Math.exp(-dt*14))}P.f=pf}
+ if(!(BOSS&&!BOSS.dead))F.sg=P.f;const f0=F.sg,ta=F.a+(f0<0?PI:0),fd=Math.cos(mv-F.a);
+ let pf=P.f;if(!ci){pf=f0; // 元コードの左右の向きは変えない（振っている途中の武器が裏返るため）。体の向きは F.face で回す
+  if(att&&(F.tgt||F.ghost>0)){F.face=ez(F.face,ta,1-Math.exp(-dt*26))}else if(m){F.face=ez(F.face,mv,1-Math.exp(-dt*14))}P.f=pf}
  // 敵：距離を x に直す。正面にいない敵は背中側に置き、正面への攻撃が当たらないようにする
  const Px=P.x,wt=WP[P.w].t,gun=RNGW[wt],aa=P.f>0?F.a:F.a+PI;
  for(const e of E){if(e.fx==null)place(e,1);const x=e.fx-F.px,z=e.fz-F.pz;let r=Math.min(860,Math.hypot(x,z));const al=Math.atan2(z,x);let sg;if(e==F.tgt)sg=F.sg;else{const d=Math.abs(wrapA(al-aa)),inC=gun?Math.abs(Math.sin(d))*r<e.w*.5+34&&d<1.4:d<1.25;sg=inC?P.f:-P.f}
@@ -67,7 +69,7 @@ const _up=update;update=function(dt){
  // 元の計算（横方向の入力だけを渡す）
  if(!ci){K.l=K.r=0;K.u=K.dn=K.pu=K.pd=0;K.ax=att?P.f*Math.max(.001,m):pf*m;
   if(att&&m&&wt=='m'&&Math.cos(mv-ta)<-.6)K.pu=1; // 相手と反対へ倒しながら攻撃で、上斬り
-  if(!m)K.ax=0}else{K.ax=ix;K.l=K.r=0}
+  if(!m)K.ax=0}else{K.ax=m?Math.cos(mv-F.a)*m:0;K.l=K.r=0}
  const snapE=E.map(e=>[e,e.x,e.w]);F.sn=snapE;
  try{_up(dt)}finally{Object.assign(K,k0)}
  if(!P||!F.on)return;
@@ -81,7 +83,7 @@ const _up=update;update=function(dt){
   if(isFinite(d)&&Math.abs(d)>330*dt&&Math.abs(d)<70&&!(e.ent>0)&&!(e.fl>0)&&!ci){const sd=Math.sign(d);if(!e._lk||e._lk[2]!=sd)e._lk=[ux*sd,uz*sd,sd];ux=e._lk[0]*sd;uz=e._lk[1]*sd;e.fx+=d*ux;e.fz+=d*uz;
    if(e==F.tgt){const x=e.fx-me.fx,z=e.fz-me.fz,g=(x*e._lk[0]+z*e._lk[1]>0?1:-1)*sd;if(g!=F.sg){F.sg=g;F.keep=1;setA(Math.atan2(z*g,x*g))}}}
   else{e._lk=null;if(d&&isFinite(d)){e.fx+=d*ux;e.fz+=d*uz}}
-  if(!e.boss){const x=me.fx-e.fx,z=me.fz-e.fz,r=Math.hypot(x,z)||1,n0=e.w*.5+5;if(r<n0&&!ci){e.fx-=x/r*(n0-r);e.fz-=z/r*(n0-r)}if(!(e.st>0||e.mk>0)&&r>90&&r<600&&e.w8){e.fx+=-z/r*e.w8*dt;e.fz+=x/r*e.w8*dt}
+  if(!e.boss){const x=me.fx-e.fx,z=me.fz-e.fz,r=Math.hypot(x,z)||1,n0=e.w*.5+9;if(r<n0&&!ci){e.fx-=x/r*(n0-r);e.fz-=z/r*(n0-r)}if(!(e.st>0||e.mk>0)&&r>90&&r<600&&e.w8){e.fx+=-z/r*e.w8*dt;e.fz+=x/r*e.w8*dt}
    for(const q of E){if(q==e||q.boss||q.fx==null||!!q.fly!=!!e.fly)continue;const a=e.fx-q.fx,b=e.fz-q.fz,l=Math.hypot(a,b)||1,n=(e.w+q.w)*.6;if(l<n){e.fx+=a/l*(n-l)*.12;e.fz+=b/l*(n-l)*.12}}clampR(e,R-10)}
   else if(!(e.ent>0))clampR(e,R-e.w*.3)}
  F.px=me.fx;F.pz=me.fz;P.x=Px+(F.px-ox)*F.c+(F.pz-oz)*F.s;
@@ -103,11 +105,11 @@ function wrapDraw(o,isIT){return function(){if(!F.on||!V.live||!P)return o.apply
 drawEB=wrapDraw(drawEB);drawEB2=wrapDraw(drawEB2);drawEB3=wrapDraw(drawEB3);drawIT=wrapDraw(drawIT,1);
 
 // ---------- カメラ（主人公の後ろから） ----------
-const dgS=[0,0];V.fdCam=function(dt,play){const v=V.view,big=BOSS&&!BOSS.dead&&BOSS.w>=200,on=F.on&&play,side=on&&cine()&&!(P.js);F.k=cl(F.k+((on&&!side)?1:-1)*dt*(side?4:3),0,1);if(!F.on)F.k=0;const e=v.fd=F.k*F.k*(3-2*F.k);if(!F.on||!P){v.fd=0;return}
+const dgS=[0,0];V.fdCam=function(dt,play){const v=V.view,big=BOSS&&!BOSS.dead&&BOSS.w>=200,on=F.on&&play,side=0,ul=on&&(P.um||P.ucin>0);F.k=cl(F.k+((on&&!side)?1:-1)*dt*(side?4:3),0,1);if(!F.on)F.k=0;const e=v.fd=F.k*F.k*(3-2*F.k);if(!F.on||!P){v.fd=0;return}
  if(F.drag>0)F.drag-=dt;const t=F.tgt,mo=F.m||0;if(!PAUSE&&!(F.drag>0)){let w=null,k=0;if(t&&t.fx!=null){const d=Math.hypot(t.fx-F.px,t.fz-F.pz),a=Math.atan2(t.fz-F.pz,t.fx-F.px),q=wrapA(a-F.cam),att=P.at>0||K.a||K.x;if(d>30&&(t.boss||att)){w=a;k=(Math.abs(q)<(t.boss?.12:.3)?.4:t.boss?2.6:1.9)}}
   if(w==null&&mo){const q=wrapA(F.mv-F.cam);if(Math.abs(q)<2.5){w=F.mv;k=.9*mo*Math.min(1,Math.abs(q))}}if(w!=null)F.cam=ez(F.cam,w,1-Math.exp(-dt*k))}
  F.cu=(F.cu||0)+wrapA(F.cam-(F.cu||0)); // 空の絵のために、回った量を足し続ける
- F.zd=(F.zd||230)+((big?330:235)-(F.zd||230))*(1-Math.exp(-dt*2));const jy=(GY-P.y),d=F.zd,a=F.cam-F.a,x=Math.cos(a),z=Math.sin(a),X=P.x-cam-W/2,wy=WP[P.w].t=='y',h=(big?112:104)+(wy?34:0);F.sd=(F.sd||26)+((wy?-74:26)-(F.sd||26))*(1-Math.exp(-dt*3));F.jy=(F.jy||0)+(jy-(F.jy||0))*(1-Math.exp(-dt*9));
+ F.zd=(F.zd||230)+((ul?390:big?330:235)-(F.zd||230))*(1-Math.exp(-dt*2));const jy=(GY-P.y),d=F.zd,a=F.cam-F.a+(F.uo=(F.uo||0)+((ul?.62:0)-(F.uo||0))*(1-Math.exp(-dt*3.2))),x=Math.cos(a),z=Math.sin(a),X=P.x-cam-W/2,wy=WP[P.w].t=='y',h=(big?112:104)+(wy?34:0);F.sd=(F.sd||26)+((wy?-74:26)-(F.sd||26))*(1-Math.exp(-dt*3));F.jy=(F.jy||0)+(jy-(F.jy||0))*(1-Math.exp(-dt*9));
  const sd=F.sd;v.eye.set(X-x*d-z*sd,h+F.jy*.75,-z*d+x*sd);v.look.set(X+x*190,(big?96:58)+F.jy*.55,z*190);v.fov2=big?62:56};
 let dg=null;const wr=document.getElementById('wrap');const port=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
 document.addEventListener('pointerdown',e=>{if(!F.on||state!='play'||PAUSE||dg||(e.target.closest&&e.target.closest('button,#pad,.bt,input,textarea,a'))||!(e.target==hud||e.target.id=='ctl'||e.target.id=='wrap'||e.target.id=='gl3'))return;dg=e.pointerId;dgS[0]=e.clientX;dgS[1]=e.clientY});
@@ -168,5 +170,5 @@ V.fdHud=function(M){if(!F.on||!P||state!='play')return;g.save();
 const bt=document.createElement('button');bt.id='v3fd';bt.type='button';function lab(){const ok=!P||F.ok();bt.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'+(want?'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>':'<path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/>')+'</svg><span>'+(want?ok?'フィールド':'横移動（このボスのみ）':'横移動')+'</span>';bt.setAttribute('aria-label','動き方：'+(want?'フィールド':'横移動'))}
 document.getElementById('wrap').appendChild(bt);bt.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();F.set(!want)});addEventListener('keydown',e=>{if((e.key=='h'||e.key=='H')&&!e.repeat&&state=='play')F.set(!want)});
 const cs=document.createElement('style');cs.textContent='#v3fd{position:absolute;z-index:3;right:calc(150px + var(--sr,0px));top:108px;height:40px;padding:0 10px;display:none;align-items:center;gap:6px;background:rgba(4,8,16,.72);border:1px solid rgba(255,216,96,.6);color:#ffe9a8;font:700 13px "Hiragino Sans",system-ui,sans-serif;touch-action:none;cursor:pointer}';document.head.appendChild(cs);
-let lk=null;const _ui=V.ui;V.ui=()=>{_ui();const cb=document.getElementById('v3cam'),s=cb.style.display;if(bt.style.display!=s)bt.style.display=s;if(F.on&&s!='none')cb.style.display='none';const k=want+'|'+F.ok();if(k!=lk){lk=k;lab()}};lab();
+let lk=null;const _ui=V.ui;V.ui=()=>{_ui();const cb=document.getElementById('v3cam'),s=cb.style.display,bs=F.on&&P&&(P.um||P.ucin>0)?'none':s;if(bt.style.display!=bs)bt.style.display=bs;if(F.on&&s!='none')cb.style.display='none';const k=want+'|'+F.ok();if(k!=lk){lk=k;lab()}};lab();
 })();

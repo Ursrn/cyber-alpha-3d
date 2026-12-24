@@ -45,7 +45,7 @@ function mkPl(){const S=spec(PG,'p');return rig({torso:S.torso,head:S.head,t1:S.
 const MELEE='mxzkynwl';let crouch=0,tw=0;
 V.pl=function(){if(!V.live)return false;if(!pl)pl=mkPl();const x=P.x-cam,y=P.y,f=P.f,air=y<GY-1,m=pl.m,sp=Math.abs(P.vx)/290,wt=WP[P.w].t,mel=MELEE.includes(wt);
  place(pl,x,y,0);const fd=V.F&&V.F.on;if(pl.r.parent!=V.plG&&V.plG)V.plG.add(pl.r);const want=f>0?0:Math.PI;pl.yaw+=(want-pl.yaw)*(fd?1:Math.min(1,dtG*18));pl.b.rotation.y=pl.yaw-Math.sin(pl.yaw+.0)*0-(f>0?.28:-.28)*(1-.4*sp)*(fd?0:1);
- const ac=P.dk?'#d050ff':P.awk>0?'#ffd830':P.ult>0?'#ff3048':P.aur>0?'#c080ff':'#19e0ff';pl.mt.uniforms.uAcc.value.set(ac);pl.mt.uniforms.uEye.value.set(P.dk?'#ff40a0':P.awk>0?'#fff2b0':P.ult>0?'#ff8090':'#7ff4ff');pl.mt.uniforms.uFlash.value=P.inv>.95?.6:0;
+ const ac=P.dk?'#d050ff':P.awk>0?'#ffd830':P.ult>0?'#ff3048':P.aur>0?'#c080ff':'#19e0ff';pl.mt.uniforms.uAcc.value.set(ac);pl.mt.uniforms.uEye.value.set(P.dk?'#ff40a0':P.awk>0?'#fff2b0':P.ult>0?'#ff8090':'#7ff4ff');pl.mt.uniforms.uFlash.value=P.inv>0&&!P.um&&!P.js&&!(P.dsh>0)&&Math.floor(T*14)%2?.5:0; // 無敵中は消さずに光らせる
  crouch+=(((P.hold>.3&&mel?1:0)+(P.at>0&&mel?.5:0))-crouch)*Math.min(1,dtG*14);const at=P.at>0?P.at:0;tw+=((at>0&&mel?.55*(at/.18>.5?1:-.4):0)-tw)*Math.min(1,dtG*22);
  const bob=air?0:Math.abs(Math.sin(P.ph))*1.8*sp+Math.sin(T*2.6)*.5*(1-sp),ln=.20*sp*(air?.4:1)+crouch*.16,hy=24+bob-crouch*4,hx0=-1;
  m.torso.position.set(hx0-Math.sin(ln)*-24+0,hy-24,0);m.torso.rotation.set(0,tw,-ln);m.torso.position.x=hx0-Math.sin(ln)*24;m.torso.position.y=hy-24*Math.cos(ln);

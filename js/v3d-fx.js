@@ -44,8 +44,15 @@ const stopAt=(G,t)=>{const S=G.stops;if(!S.length)return[0,0,0,0];t=cl(t,0,1);le
 let zj=0,tk=0,tx0=0,ty0=0; // zj=稲妻の前後の揺れ、tk=斬撃面の傾き
 const zF=yc=>D3*(1-CY/(CY+(yc-GY)));
 const O=[0,0,0];let sof=null,stl=0,sty=0,stx=0; // フィールド：形ごとのずれと、振りの面を寝かせる角度
-const p3f=(x,y,z)=>{let q=z||0;const T=V.fxT;y=Math.min(y,GY-.5);if(stl&&!T){const dy=sty-y,k=Math.sin(stl),c=Math.cos(stl);q+=dy*k;y=sty-dy*c;y=Math.min(y,GY-1)}let X=x-W/2;if(T){const dx=x-T[2];X=T[3]-W/2+T[0]*dx-T[1]*q;q=T[4]+T[1]*dx+T[0]*q}else if(sof){X+=sof[0];q+=sof[1]}O[0]=X;O[1]=Math.max(.9,GY-y);O[2]=q;return O};
-V.fxShape=(b)=>{sof=null;stl=0;if(!FD||V.fxT)return;const w=b[1]-b[0],h=b[3]-b[2],xc=(b[0]+b[1])/2,yc=(b[2]+b[3])/2;if(w<300)sof=V.F.shapeOff(xc);if(!sof&&P){const d=Math.abs(xc-(P.x-cam));if(d<250&&w>26&&h>34){stl=1.08*Math.min(1,(250-d)/90);sty=Math.min(P.y-34,GY-34)}}};
+const p3f=(x,y,z)=>{let q=(z||0)*.6,X=x-W/2,Yq=GY-Math.min(y,GY-.5);const T=V.fxT;
+ if(T){const dx=x-T[2];X=T[3]-W/2+T[0]*dx-T[1]*q;q=T[4]+T[1]*dx+T[0]*q}
+ else if(sof){X+=sof[0];q+=sof[1]}
+ else if(stl){ // 近接の振り：縦の面を、主人公を中心に一体のまま寝かせて正面へ回す（形ごとに変えると、ばらばらに裂けて見える）
+  const dx=X-stx,dy=Yq-sty,w=slw;if(w>0){const b=.5*w,a=.3*w,f=P.f,z1=q+dy*Math.sin(b)*f,sa=Math.sin(a),ca=Math.cos(a);Yq=sty+dy*Math.cos(b);X=stx+dx*ca+z1*sa;q=z1*ca-dx*sa}}
+ O[0]=X;O[1]=Math.max(.9,Yq);O[2]=q;return O};
+let slw=0; // 形ごとに一度だけ決める重み（点ごとに変えると弧が折れ曲がる）
+const SWEEP='mxzknw';let swT=-9;
+V.fxShape=b=>{sof=null;if(!FD||V.fxT)return;if(Math.max(b[1]-b[0],b[3]-b[2])<(stl?90:260))sof=V.F.shapeOff((b[0]+b[1])/2);else if(stl){const px=stx+W/2,py=GY-sty,dx=Math.max(b[0]-px,px-b[1],0),dy=Math.max(b[2]-py,py-b[3],0),r=Math.hypot(dx,dy);slw=r<300?1:r>560?0:1-(r-300)/260}};
 let FD=0;function P3(x,y,z){if(FD)return p3f(x,y,tk?(z||0)*.5:z);let q=z||0;if(tk){const dx=x-tx0,dy=ty0-y,f=Math.max(0,1-Math.hypot(dx,dy)/520);q+=tk*dy*f}if(y>GY){const f=zF(Math.min(y,H+60));O[0]=(x-W/2)*(D3-f)/D3;O[1]=.9;O[2]=f+q*.3}else{O[0]=x-W/2;O[1]=GY-y;O[2]=q}return O}
 V.fxTilt=(k,x,y)=>{tk=k;tx0=x||0;ty0=y||0};V.fxJit=a=>{zj=a};
 
@@ -55,8 +62,9 @@ function ribbon(p,r,kind,colOf,m,closed){const n=p.length/3;if(n<2||!room(n*2+2,
   const v0=vx(w[i*3],w[i*3+1],w[i*3+2],x,y,z,-1,0,r,kind,c,m),v1=vx(w[i*3],w[i*3+1],w[i*3+2],x,y,z,1,0,r,kind,c,m);if(pa>=0)quad(pa,pb,v0,v1);pa=v0;pb=v1}return true}
 function ball(x,y,z,rx,ry,kind,c,m){if(!room(4,6))return false;const o=P3(x,y,z),X=o[0],Y=o[1],Z=o[2],r=Math.max(rx,ry,.01),a=rx/r,b=ry/r,q=[];for(const[u,v]of[[-1,-1],[1,-1],[-1,1],[1,1]])q.push(vx(X,Y,Z,a,b,0,u,v,r,kind,c,m));quad(q[0],q[1],q[2],q[3]);return true}
 const v2=[];function slab(p,colOf,add){const n=p.length/3;if(n<3||n>420)return false;let ar=0,cv=true,sg=0;for(let i=0;i<n;i++){const j=(i+1)%n,k=(i+2)%n;ar+=p[i*3]*p[j*3+1]-p[j*3]*p[i*3+1];const c=(p[j*3]-p[i*3])*(p[k*3+1]-p[j*3+1])-(p[j*3+1]-p[i*3+1])*(p[k*3]-p[j*3]);if(Math.abs(c)>1e-3){if(sg&&Math.sign(c)!=sg)cv=false;sg=Math.sign(c)}}ar=Math.abs(ar)/2;if(ar<.4)return true;
+ if(stl&&!V.fxT&&ar>5000){const c=colOf(p[0],p[1]),c2=colOf(p[(n>>1)*3],p[(n>>1)*3+1]);if(Math.max(c[0]+c[1]+c[2],c[3]*1.5,c2[0]+c2[1]+c2[2],c2[3]*1.5)<.62)return true} // 広くて薄い塗りは、後ろから見ると灰色の板に見えるので出さない（輪郭と刃先の光は残る）
  let F;if(cv){F=null}else{v2.length=0;for(let i=0;i<n;i++)v2.push({x:p[i*3],y:p[i*3+1]});try{F=THREE.ShapeUtils.triangulateShape(v2,[])}catch(e){return false}if(!F.length)return false}
- const t=cl(Math.sqrt(ar)*.07,.8,11);if(!room(n*4,n*18))return false;const cap=(z,m)=>{const s=nv;for(let i=0;i<n;i++){const o=P3(p[i*3],p[i*3+1],p[i*3+2]+z);vx(o[0],o[1],o[2],0,0,1,0,0,0,0,colOf(p[i*3],p[i*3+1]),m)}if(F)for(const f of F){idx[ni++]=s+f[0];idx[ni++]=s+f[1];idx[ni++]=s+f[2]}else for(let i=2;i<n;i++){idx[ni++]=s;idx[ni++]=s+i-1;idx[ni++]=s+i}return s};
+ const t=cl(Math.sqrt(ar)*.07,.8,FD?26:11);if(!room(n*4,n*18))return false;const cap=(z,m)=>{const s=nv;for(let i=0;i<n;i++){const o=P3(p[i*3],p[i*3+1],p[i*3+2]+z);vx(o[0],o[1],o[2],0,0,1,0,0,0,0,colOf(p[i*3],p[i*3+1]),m)}if(F)for(const f of F){idx[ni++]=s+f[0];idx[ni++]=s+f[1];idx[ni++]=s+f[2]}else for(let i=2;i<n;i++){idx[ni++]=s;idx[ni++]=s+i-1;idx[ni++]=s+i}return s};
  const wall=(m)=>{let a0=-1,b0=-1,s0=nv;for(let i=0;i<n;i++){const c=colOf(p[i*3],p[i*3+1]);for(const z of[t,-t]){const o=P3(p[i*3],p[i*3+1],p[i*3+2]+z);vx(o[0],o[1],o[2],0,0,1,0,0,0,0,c,m)}}for(let i=0;i<n;i++){const a=s0+i*2,b=s0+((i+1)%n)*2;quad(a,a+1,b,b+1)}};
  if(add){cap(-t,.3);wall(.4);cap(t,.72)}else{wall(1);cap(t,1)}return true}
 
@@ -109,7 +117,7 @@ function hook(x){const N={};for(const n of['save','restore','translate','rotate'
  x.fill=(a,b)=>{if(a instanceof RP){if(mode()&&!a.bad){const back=load(a),ok=doFill();back();if(ok)return}return b?N.fill(a,b):N.fill(a)}if(a!='evenodd'&&doFill())return;replay();a?N.fill(a):N.fill()};
  x.stroke=a=>{if(a instanceof RP){if(mode()&&!a.bad){const back=load(a),ok=doStroke();back();if(ok)return}return N.stroke(a)}if(doStroke())return;replay();N.stroke()};
  x.clip=(a,b)=>{clip=1;if(a instanceof RP)return b?N.clip(a,b):N.clip(a);replay();a?N.clip(a):N.clip()};
- x.fillRect=(a,b,w,h)=>{const md=mode();if(md&&w&&h){const ga=x.globalAlpha,st=x.fillStyle,q=paint(st,ga,md==2);if(q){if(q.z)return;if(FD){const c=[X(a,b),X(a+w,b),X(a,b+h),X(a+w,b+h)],d=[Y(a,b),Y(a+w,b),Y(a,b+h),Y(a+w,b+h)];V.fxShape([Math.min(...c),Math.max(...c),Math.min(...d),Math.max(...d)]);stl=0}const kx=Math.hypot(m[0],m[1]),ky=Math.hypot(m[2],m[3]),sw=Math.abs(w)*kx,sh=Math.abs(h)*ky;
+ x.fillRect=(a,b,w,h)=>{const md=mode();if(md&&w&&h){const ga=x.globalAlpha,st=x.fillStyle,q=paint(st,ga,md==2);if(q){if(q.z)return;if(FD){const c=[X(a,b),X(a+w,b),X(a,b+h),X(a+w,b+h)],d=[Y(a,b),Y(a+w,b),Y(a,b+h),Y(a+w,b+h)];V.fxShape([Math.min(...c),Math.max(...c),Math.min(...d),Math.max(...d)])}const kx=Math.hypot(m[0],m[1]),ky=Math.hypot(m[2],m[3]),sw=Math.abs(w)*kx,sh=Math.abs(h)*ky;
    if(q.G&&q.G.rad){const R=q.G.rad[5];if(Math.max(R*kx,R*ky)<W*.75&&radGlow(q.G,ga))return}
    else if(!(sw>W*.8&&sh>H*.5)&&Math.min(sw,sh)<230){const along=sw>=sh,lo=Math.max(sw,sh),x0=a,x1=a+w,y0=b,y1=b+h,cx=(x0+x1)/2,cy=(y0+y1)/2,G=q.G;let across=G&&G.lin&&(Math.abs(G.lin[2]-G.lin[0])<Math.abs(G.lin[3]-G.lin[1]))==along; // 幅方向のグラデーション＝ビームの断面
      if(!((V.fpk||0)>.5&&lo<150)){const seg=across?2:G?6:lo>900?6:2,p=[];for(let i=0;i<=seg;i++){const t=i/seg;along?p.push(X(x0+w*t,cy),Y(x0+w*t,cy),0):p.push(X(cx,y0+h*t),Y(cx,y0+h*t),0)}
@@ -119,7 +127,7 @@ function hook(x){const N={};for(const n of['save','restore','translate','rotate'
   return N.fillRect(a,b,w,h)};
  x.strokeRect=(a,b,w,h)=>{const s0=S,c0=cur;S=[];cur=null;op.rect(a,b,w,h);const ok=doStroke();S=s0;cur=c0;if(!ok)N.strokeRect(a,b,w,h)}}
 hook(LY.fx.x);hook(LY.act.x);
-V.fxBegin=()=>{FD=V.F&&V.F.on&&V.view.fd>.5?1:0;sof=null;stl=0;V.fxT=null;nv=ni=0;tk=0;zj=0;on=1};
+V.fxBegin=()=>{FD=V.F&&V.F.on&&V.view.fd>.5?1:0;sof=null;if(P&&(K.a||P.wa||P.at>0||P.hold>0||P.vq))swT=T;stl=FD&&P&&!P.um&&SWEEP.includes(WP[P.w].t)&&T-swT<1&&T>=swT?1:0;if(P){stx=P.x-cam-W/2;sty=GY-P.y+34}V.fxT=null;nv=ni=0;tk=0;zj=0;on=1};
 V.fxEnd=()=>{on=0;V.fxMax[0]=Math.max(V.fxMax[0],nv);V.fxMax[1]=Math.max(V.fxMax[1],ni);geo.setDrawRange(0,ni);if(ib.updateRange){ib.updateRange.offset=0;ib.updateRange.count=Math.max(ST,nv*ST);ia.updateRange.offset=0;ia.updateRange.count=Math.max(3,ni)}ib.needsUpdate=true;ia.needsUpdate=true;mesh.visible=ni>0};
 V.fxStat=()=>[nv,ni];V.fxMax=[0,0];
 // 稲妻は前後にもジグザグさせる
