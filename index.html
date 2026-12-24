@@ -122,7 +122,7 @@ try{if(!/(^|\.)github\.io$/.test(location.hostname)&&!localStorage.getItem('cybe
 // 詳細な対応表はプロジェクト資料 claude/code-map-v80.md を参照。
 //
 // [土台]  ステージ・入力・プレイヤー・基本武器（BLADE/SHOTGUN/RIFLE/GATLING/GRAVOID）・描画・BGM
-// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js・v3d-field.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。
+// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js・v3d-bosses.js・v3d-field.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。
 // [v5] layout / heavy bgm / burst / combo / aura
 // [v6] up slash / crescent burst / se
 // [v7] iai (draw-slash)
@@ -8600,7 +8600,7 @@ function stFx(e){const x=e.x-cam,y=e.y,w=e.w,h=e.h;if(e.mk>0){g.strokeStyle='#ff
  if(e.st>0){g.fillStyle='#ffd24a';glow('#ffb000',10);for(let k=0;k<3;k++){const a=T*6+k*2.09;g.fillRect(x+Math.cos(a)*15-2,y-h-24+Math.sin(a)*4-2,4,4)}glow('#000',0)}}
 function legs(y,h,sx,thick,ac,ph,amp){for(const k of [-1,1]){const p=Math.sin(ph)*k*amp,kx=k*sx+p*.5,fx=k*sx+p;g.strokeStyle='#0c0a14';g.lineWidth=thick;g.beginPath();g.moveTo(k*sx*.6,y-h*.4);g.lineTo(kx,y-h*.2);g.lineTo(fx,y-2);g.stroke();g.strokeStyle=ac;g.lineWidth=1;g.beginPath();g.moveTo(kx,y-h*.2);g.lineTo(fx,y-2);g.stroke()}}
 function nxDraw(e){const x=e.x-cam,y=e.y,w=e.w,h=e.h,fl=e.fl>0,ac=e.c,f=e.fd||1,mv=Math.abs(e.x-(e.px==null?e.x:e.px))>.3,ph=(e.anT||0)*9;e.px=e.x;
- g.save();g.translate(x,0);g.scale(f,1);g.lineJoin='round';g.lineCap='round';
+ if(!(window.V3D&&V3D.live&&V3D.nx(e))){g.save();g.translate(x,0);g.scale(f,1);g.lineJoin='round';g.lineCap='round';
  g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(0,GY+3,w*.62,4,0,0,6.3);g.fill();
  glow(ac,8);g.strokeStyle=ac;g.lineWidth=1.3;
  if(e.k=='bastion'){const amp=mv?6:1;legs(y,h,10,10,ac,ph*.7,amp);
@@ -8653,7 +8653,7 @@ function nxDraw(e){const x=e.x-cam,y=e.y,w=e.w,h=e.h,fl=e.fl>0,ac=e.c,f=e.fd||1,
   const rec=e.ai=='fire'?Math.sin((.35-e.t)/.35*Math.PI)*8:0;g.save();g.translate(w*.05,y-h*.78+low);g.rotate(-1.0);g.fillStyle=fl?'#fff':'#1a140c';rr(-8-rec,-9,w*.62,18,5);g.fill();g.stroke();g.fillStyle='#0a0806';g.fillRect(w*.62-12-rec,-6,6,12);g.fillStyle=e.ai=='rec'?'#ff4020':'#ff8a30';glow(e.ai=='rec'?'#ff2000':'#ff8a30',e.ai=='rec'?14:6);g.fillRect(4-rec,-3,10,6);g.restore();glow(ac,8);
   g.fillStyle=e.ey;glow(e.ey,12);g.fillRect(w*.26,y-h*.7+low,8,4);glow(ac,8);
   if(e.ai=='rec'){g.fillStyle=`rgba(255,80,30,${.4+.3*Math.sin(T*16)})`;g.font='900 8px Arial Black,sans-serif';g.save();g.scale(f,1);g.textAlign='center';g.fillText('OVERHEAT',0,y-h-20);g.restore()}}
- g.restore();glow('#000',0);
+ g.restore()}glow('#000',0);
  // 世界座標エフェクト（照準レーザー・修復ビーム・瞬間移動マーカー）
  if(e.k=='deadline'&&e.ai=='aim'){const mzx=e.x+e.fd*24-cam,mzy=GY-38,L=1100,bl=e.locked?(Math.floor(T*24)%2):0;g.save();g.globalCompositeOperation='lighter';g.strokeStyle=e.locked?`rgba(255,${bl?255:60},${bl?255:70},.95)`:'rgba(255,40,60,.55)';glow('#ff2040',e.locked?14:6);g.lineWidth=e.locked?2.2:1;g.beginPath();g.moveTo(mzx,mzy);g.lineTo(mzx+Math.cos(e.ang)*L,mzy+Math.sin(e.ang)*L);g.stroke();
   if(e.locked){const px=P.x-cam,py=P.y-26;g.strokeStyle='rgba(255,60,80,.9)';g.lineWidth=1.5;g.beginPath();g.arc(px,py,16,0,6.3);g.moveTo(px-24,py);g.lineTo(px-10,py);g.moveTo(px+10,py);g.lineTo(px+24,py);g.stroke()}glow('#000',0);g.restore()}
@@ -8732,7 +8732,7 @@ function xbHitMod(e,d){if(e.bk=='citadel'){const front=(P.x-e.x)*e.fd>0;
   else if(!front)d*=1.25}
  else if(e.bk=='wraith'&&e.ai=='wind'&&d>=3){e.ai='rec';e.t=1.2;e.st=Math.max(e.st||0,.8);DN.push({x:e.x,y:e.y-e.h-20,v:'INTERRUPT',l:.8,c:'#e0c0ff'})}
  return d}
-function xbDraw(e){const x=e.x-cam,y=e.y,w=e.w,h=e.h,c=e.c,fl=e.fl>0,f=e.fd||-1,tel=(e.ai&&/W$|snipe|mark|wind|barrage|carpet|mortar/.test(e.ai))&&Math.floor(T*14)%2;const ac=tel?'#fff':c;
+function xbDraw(e){const x=e.x-cam,y=e.y,w=e.w,h=e.h,c=e.c,fl=e.fl>0,f=e.fd||-1,tel=(e.ai&&/W$|snipe|mark|wind|barrage|carpet|mortar/.test(e.ai))&&Math.floor(T*14)%2;const ac=tel?'#fff':c;if(window.V3D&&V3D.live&&V3D.nx(e))return;
  g.save();g.translate(x,0);g.scale(f,1);g.lineJoin='round';
  if(e.bk!='wraith'){g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(0,GY+3,w*.55,7,0,0,6.3);g.fill()}
  g.strokeStyle=ac;g.lineWidth=2.5;glow(c,14);
@@ -18212,5 +18212,6 @@ if(vv&&vm)vv.addEventListener('resize',()=>{if(!zoomed()||tm)return;vm.content=b
 <script src="./js/v3d-weapons.js"></script>
 <script src="./js/v3d-fpv.js"></script>
 <script src="./js/v3d-main.js"></script>
+<script src="./js/v3d-bosses.js"></script>
 <script src="./js/v3d-field.js"></script>
 </body></html>

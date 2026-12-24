@@ -21,6 +21,10 @@ rep("g.fillStyle='#ff8a20';g.globalAlpha=.8;for(let i=0;i<3;i++)g.fillRect(-w*.2
 # bosses
 a="tel=e.bs==1&&Math.floor(T*14)%2,bd=fl?'#fff':'#0f0c18',ac=tel?'#fff':c;\n"
 rep(a,a+"if(window.V3D&&V3D.live&&V3D.bs(e))return;\n")
+rep(" g.save();g.translate(x,0);g.scale(f,1);g.lineJoin='round';g.lineCap='round';\n g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(0,GY+3,w*.62,4"," if(!(window.V3D&&V3D.live&&V3D.nx(e))){g.save();g.translate(x,0);g.scale(f,1);g.lineJoin='round';g.lineCap='round';\n g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(0,GY+3,w*.62,4")
+rep(" g.restore();glow('#000',0);\n // 世界座標エフェクト"," g.restore()}glow('#000',0);\n // 世界座標エフェクト")
+a="&&Math.floor(T*14)%2;const ac=tel?'#fff':c;\n g.save();g.translate(x,0);g.scale(f,1);"
+rep(a,a.replace("\n","if(window.V3D&&V3D.live&&V3D.nx(e))return;\n"))
 # weapons（js/v3d-weapons.js へのフック。描けたら true が返り、元の絵は描かない）
 L="window.V3D&&V3D.live&&"
 rep("katana=function(hx,ay,f){_k(hx,ay,f);","katana=function(hx,ay,f){if("+L+"V3D.kat(hx,ay,f))return;_k(hx,ay,f);")
@@ -43,7 +47,7 @@ rep('content="Cyber;Alpha">','content="Cyber;Alpha 3D">')
 m=re.search(r'<meta name="claude:search" content="([^"]*)">',s)
 s=s.replace(m.group(0),'<meta name="claude:search" content="サイバーパンク調の横スクロールアクションゲーム「Cyber;Alpha」の3D版。立体の街、濡れた路面の反射、3Dモデルの主人公と敵で、武器を選んでステージを攻略し、神話の機械神や幾何学構造体のボスと戦う。武器も立体モデルで、視点はシネマ・追跡・横・一人称の4種類。">')
 s=s.replace('<link rel="manifest" href="./manifest.webmanifest">\n','')
-rep("// [v5] layout / heavy bgm / burst / combo / aura\n","// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js・v3d-field.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。\n// [v5] layout / heavy bgm / burst / combo / aura\n")
+rep("// [v5] layout / heavy bgm / burst / combo / aura\n","// [3D版] 描画は js/v3d-engine.js・v3d-fx.js・v3d-actors.js・v3d-weapons.js・v3d-fpv.js・v3d-main.js・v3d-bosses.js・v3d-field.js（three.js）が担当。WebGLが使えない端末では元の2D描画（draw2D）に戻る。\n// [v5] layout / heavy bgm / burst / combo / aura\n")
 s=s.replace('CYBER ACTION MISSION','CYBER ACTION MISSION 3D')
 # セーブは2D版と分ける（同じ ursrn.github.io で遊ぶと、名前が同じでは共通になるため）
 assert "'cyberalpha_save'" in s
@@ -56,6 +60,6 @@ try{if(!/(^|\\.)github\\.io$/.test(location.hostname)&&!localStorage.getItem('cy
 </script>
 '''+s[k:]
 k=s.rindex('</script>')+9
-s=s[:k]+'\n<script src="./lib/three.min.js"></script>\n<script src="./js/v3d-engine.js"></script>\n<script src="./js/v3d-fx.js"></script>\n<script src="./js/v3d-actors.js"></script>\n<script src="./js/v3d-weapons.js"></script>\n<script src="./js/v3d-fpv.js"></script>\n<script src="./js/v3d-main.js"></script>\n<script src="./js/v3d-field.js"></script>'+s[k:]
+s=s[:k]+'\n<script src="./lib/three.min.js"></script>\n<script src="./js/v3d-engine.js"></script>\n<script src="./js/v3d-fx.js"></script>\n<script src="./js/v3d-actors.js"></script>\n<script src="./js/v3d-weapons.js"></script>\n<script src="./js/v3d-fpv.js"></script>\n<script src="./js/v3d-main.js"></script>\n<script src="./js/v3d-bosses.js"></script>\n<script src="./js/v3d-field.js"></script>'+s[k:]
 open(ROOT/'index.html','w',encoding='utf-8').write(s)
 print('index.html を作りました')

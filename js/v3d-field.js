@@ -105,12 +105,12 @@ function wrapDraw(o,isIT){return function(){if(!F.on||!V.live||!P)return o.apply
 drawEB=wrapDraw(drawEB);drawEB2=wrapDraw(drawEB2);drawEB3=wrapDraw(drawEB3);drawIT=wrapDraw(drawIT,1);
 
 // ---------- カメラ（主人公の後ろから） ----------
-const dgS=[0,0];V.fdCam=function(dt,play){const v=V.view,big=BOSS&&!BOSS.dead&&BOSS.w>=200,on=F.on&&play,side=0,ul=on&&(P.um||P.ucin>0);F.k=cl(F.k+((on&&!side)?1:-1)*dt*(side?4:3),0,1);if(!F.on)F.k=0;const e=v.fd=F.k*F.k*(3-2*F.k);if(!F.on||!P){v.fd=0;return}
+const dgS=[0,0];V.fdCam=function(dt,play){const v=V.view,big=BOSS&&!BOSS.dead&&(BOSS.bk=='god'||BOSS.w>=170),on=F.on&&play,side=0,ul=on&&(P.um||P.ucin>0);F.k=cl(F.k+((on&&!side)?1:-1)*dt*(side?4:3),0,1);if(!F.on)F.k=0;const e=v.fd=F.k*F.k*(3-2*F.k);if(!F.on||!P){v.fd=0;return}
  if(F.drag>0)F.drag-=dt;const t=F.tgt,mo=F.m||0;if(!PAUSE&&!(F.drag>0)){let w=null,k=0;if(t&&t.fx!=null){const d=Math.hypot(t.fx-F.px,t.fz-F.pz),a=Math.atan2(t.fz-F.pz,t.fx-F.px),q=wrapA(a-F.cam),att=P.at>0||K.a||K.x;if(d>30&&(t.boss||att)){w=a;k=(Math.abs(q)<(t.boss?.12:.3)?.4:t.boss?2.6:1.9)}}
   if(w==null&&mo){const q=wrapA(F.mv-F.cam);if(Math.abs(q)<2.5){w=F.mv;k=.9*mo*Math.min(1,Math.abs(q))}}if(w!=null)F.cam=ez(F.cam,w,1-Math.exp(-dt*k))}
  F.cu=(F.cu||0)+wrapA(F.cam-(F.cu||0)); // 空の絵のために、回った量を足し続ける
- F.zd=(F.zd||230)+((ul?390:big?330:235)-(F.zd||230))*(1-Math.exp(-dt*2));const jy=(GY-P.y),d=F.zd,a=F.cam-F.a+(F.uo=(F.uo||0)+((ul?.62:0)-(F.uo||0))*(1-Math.exp(-dt*3.2))),x=Math.cos(a),z=Math.sin(a),X=P.x-cam-W/2,wy=WP[P.w].t=='y',h=(big?112:104)+(wy?34:0);F.sd=(F.sd||26)+((wy?-74:26)-(F.sd||26))*(1-Math.exp(-dt*3));F.jy=(F.jy||0)+(jy-(F.jy||0))*(1-Math.exp(-dt*9));
- const sd=F.sd;v.eye.set(X-x*d-z*sd,h+F.jy*.75,-z*d+x*sd);v.look.set(X+x*190,(big?96:58)+F.jy*.55,z*190);v.fov2=big?62:56};
+ F.zd=(F.zd||230)+((ul?390:big?365:235)-(F.zd||230))*(1-Math.exp(-dt*2));const jy=(GY-P.y),d=F.zd,a=F.cam-F.a+(F.uo=(F.uo||0)+((ul?.62:0)-(F.uo||0))*(1-Math.exp(-dt*3.2))),x=Math.cos(a),z=Math.sin(a),X=P.x-cam-W/2,wy=WP[P.w].t=='y',h=(big?112:104)+(wy?34:0);F.sd=(F.sd||26)+((wy?-74:26)-(F.sd||26))*(1-Math.exp(-dt*3));F.jy=(F.jy||0)+(jy-(F.jy||0))*(1-Math.exp(-dt*9));
+ const sd=F.sd;v.eye.set(X-x*d-z*sd,h+F.jy*.75,-z*d+x*sd);v.look.set(X+x*190,(big?128:58)+F.jy*.55,z*190);v.fov2=big?62:56};
 let dg=null;const wr=document.getElementById('wrap');const port=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
 document.addEventListener('pointerdown',e=>{if(!F.on||state!='play'||PAUSE||dg||(e.target.closest&&e.target.closest('button,#pad,.bt,input,textarea,a'))||!(e.target==hud||e.target.id=='ctl'||e.target.id=='wrap'||e.target.id=='gl3'))return;dg=e.pointerId;dgS[0]=e.clientX;dgS[1]=e.clientY});
 const hud=document.getElementById('c');

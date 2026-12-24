@@ -106,6 +106,6 @@ const iq=new THREE.Matrix4(),h3=v3(),s3=v3(),dv=v3(),pv3=v3();
 function arm(i,hw,z){const m=pl.m;h3.copy(hw).applyMatrix4(iq);s3.set(V.sh[0],V.sh[1],z);dv.subVectors(h3,s3);let d=dv.length()||.01;const k=cl(d/19.5,1,1.45);if(d>29){h3.copy(s3).addScaledVector(dv,29/d);d=29}dv.normalize();const l=10*k,h=Math.sqrt(Math.max(0,l*l-d*d/4));pv3.set(-.7,-1,Math.sign(z)*.7).addScaledVector(dv,-pv3.set(-.7,-1,Math.sign(z)*.7).dot(dv)).normalize();
  const ex=(s3.x+h3.x)/2+pv3.x*h,ey=(s3.y+h3.y)/2+pv3.y*h,ez=(s3.z+h3.z)/2+pv3.z*h;bone(m['a'+i],s3.x,s3.y,s3.z,ex,ey,ez);bone(m['b'+i],ex,ey,ez,h3.x,h3.y,h3.z);m['h'+i].position.copy(h3);const n=1-.38*(V.fpk||0);for(const q of ['a','b'])m[q+i].scale.x=m[q+i].scale.z=n;m['h'+i].scale.setScalar(n)}
 V.arms=()=>{const q=V.grip;if(!q||!pl||!pl.r.visible)return;pl.r.updateMatrixWorld(true);iq.copy(pl.b.matrixWorld).invert();h3.copy(q.a).applyMatrix4(iq);const n=h3.z>=0?1:2;const za=n==1?9:-9;arm(n,q.a,za);if(q.b)arm(3-n,q.b,-za)};
-V.plM=()=>pl;
+V.plM=()=>pl;V.act={rig,spec,bone,joint,place,set,take};
 V.hidePl=()=>{if(pl)pl.r.visible=false};
 })();
